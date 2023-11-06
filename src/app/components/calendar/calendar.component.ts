@@ -41,4 +41,7 @@ export class CalendarComponent implements OnInit {
   openDetails(entryId: string = "") {
     this.router.navigate(['/entries', entryId]);
   }
+  newEntry() {
+    this.router.navigate(['/form']);
+  }
 }

@@ -25,7 +25,10 @@ export class DetailsComponent {
 
   editEntry() {
     const entry = this.entry;
-    this.router.navigate(['/form'], { state: { entry } });
+    this.router.navigate(['/form', this.entry.id]);
   }
 
+  cancel() {
+    this.router.navigate(['/calendar']);
+  }
 }

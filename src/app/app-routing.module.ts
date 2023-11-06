@@ -11,6 +11,7 @@ const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'calendar', component: CalendarComponent, canActivate: [AuthGuard] },
   { path: 'form', component: FormComponent, canActivate: [AuthGuard] },
+  { path: 'form/:id', component: FormComponent, canActivate: [AuthGuard] },
   { path: 'entries/:id', component: DetailsComponent, canActivate: [AuthGuard] },
   { path: '**', redirectTo: '/login' }
 ];

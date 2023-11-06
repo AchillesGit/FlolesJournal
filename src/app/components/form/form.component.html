@@ -10,8 +10,28 @@
     </div>
     <div class="mb-3">
       <label for="images" class="form-label">Bilder</label>
-      <input type="file" (change)="onFileSelected($event)" multiple formControlName="images" />
-      <!-- Beachten Sie, dass die Bild-URLs als kommaseparierte Strings eingegeben werden könnten -->
+      <div *ngIf="currentEntry?.images">
+        <p>Vorhandene Bilder:</p>
+        <ul>
+          <li *ngFor="let image of currentEntry?.images; let i = index">
+            <img [src]="image" alt="Bild" style="width: 100px; height: auto;">
+            <button type="button" class="btn btn-danger btn-sm" (click)="removeExistingImage(i)">Entfernen</button>
+          </li>
+        </ul>
+      </div>
+      <div>
+        <label for="newImages" class="form-label">Neue Bilder hinzufügen</label>
+        <input type="file" id="newImages" (change)="onFileSelected($event)" multiple>
+        <div *ngIf="selectedFilesArray.length > 0">
+          <p>Ausgewählte Bilder:</p>
+          <ul>
+            <li *ngFor="let fileUrl of fileObjectURLs; let i = index">
+              <img [src]="fileUrl" alt="Bild" style="width: 100px; height: auto;">
+              <button type="button" class="btn btn-danger btn-sm" (click)="removeSelectedImage(i)">Entfernen</button>
+            </li>
+          </ul>
+        </div>
+      </div>
     </div>
     <div class="mb-3">
       <label for="text" class="form-label">Text</label>
@@ -20,3 +40,4 @@
     <button type="submit" class="btn btn-primary" [disabled]="!entryForm.valid">Eintrag erstellen</button>
   </form>
 </div>
+<button class="btn btn-danger" (click)="cancel()">Abbrechen</button>

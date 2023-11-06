@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormBuilder, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
 
@@ -10,18 +10,19 @@ import { DiaryService } from 'src/app/services/diary.service';
   styleUrls: ['./form.component.scss']
 })
 export class FormComponent implements OnInit {
-  selectedFiles!: FileList;
+  selectedFiles!: FileList | undefined;
+  selectedFilesArray: File[] = [];
+  fileObjectURLs: string[] = [];
   id: string | null = null;
 
   currentEntry: DiaryEntry | null = null;
 
   entryForm: FormGroup;
 
-  constructor(private fb: FormBuilder, private _diaryService: DiaryService, private route: ActivatedRoute) {
+  constructor(private fb: FormBuilder, private _diaryService: DiaryService, private route: ActivatedRoute, private router: Router) {
     this.entryForm = this.fb.group({
       title: ['', [Validators.required, Validators.maxLength(100)]],
       date: ['', Validators.required],
-      images: ['', Validators.required],
       text: ['', [Validators.required, Validators.minLength(10)]]
     });
   }
@@ -31,7 +32,12 @@ export class FormComponent implements OnInit {
       this._diaryService.getEntry(this.id).subscribe((entry) => {
         if (entry) {
           this.currentEntry = entry;
-          this.entryForm.patchValue(entry);
+          const entryDataForForm = {
+            title: entry.title,
+            date: entry.date.toISOString().substring(0, 10),
+            text: entry.text
+          };
+          this.entryForm.patchValue(entryDataForForm);
         }
       });
     }
@@ -39,45 +45,89 @@ export class FormComponent implements OnInit {
 
   onSubmit() {
     if (this.entryForm.valid) {
-      const imageUploadPromises = [];
-      if (this.selectedFiles) {
-        // Sammeln Sie alle Promises für das Hochladen von Bildern
-        for (let i = 0; i < this.selectedFiles.length; i++) {
-          const imageFile = this.selectedFiles[i];
-          imageUploadPromises.push(this._diaryService.uploadImage(imageFile));
-        }
-      }
+      // Beginnen Sie mit dem Hochladen der Bilder, falls vorhanden
+      const imageUploadPromises = this.selectedFiles ?
+        Array.from(this.selectedFiles).map(file => this._diaryService.uploadImage(file)) :
+        [];
 
       Promise.all(imageUploadPromises).then((imageUrls) => {
-        // Jetzt haben Sie alle URLs und können den Tagebucheintrag erstellen
-        const entryData: DiaryEntry = {
+        // Konstruieren des Eintragsdaten-Objekts
+        const entryData: any = {
           title: this.entryForm.value.title,
           date: this.entryForm.value.date, // Konvertierung in ein Date-Objekt
-          images: imageUrls, // Verwenden Sie die gesammelten URLs
-          text: this.entryForm.value.text
+          text: this.entryForm.value.text,
+          images: imageUrls // Hinzufügen der Bild-URLs zum Eintrag
         };
-        console.log(entryData);
 
-        if (this.currentEntry?.id) {
-          // Aktualisieren des bestehenden Eintrags
-          this._diaryService.updateEntry(this.currentEntry.id, entryData).then(() => {
+        // Wenn es vorhandene Bilder gibt, fügen Sie diese den neuen hinzu
+        if (this.currentEntry?.images) {
+          entryData.images = [...this.currentEntry.images, ...entryData.images];
+        }
+
+        if (this.id) {
+          // Aktualisieren Sie den bestehenden Eintrag, wenn eine ID vorhanden ist
+          this._diaryService.updateEntry(this.id, entryData).then(() => {
             console.log('Eintrag aktualisiert');
             // Weiterleitung oder Anzeigen einer Bestätigungsnachricht
-          }).catch(console.error);
+            this.router.navigate(['/entries', this.id]); // Optional: Umleitung zur Detailansicht
+          }).catch(error => {
+            console.error('Fehler beim Aktualisieren des Eintrags', error);
+          });
         } else {
-          // Fügen Sie die neuen Bild-URLs hinzu
-          entryData.images = entryData.images.concat(imageUrls);
-          // Erstellen eines neuen Eintrags
-          this._diaryService.createEntry(entryData).then(() => {
-            console.log('Eintrag erstellt');
+          // Erstellen Sie einen neuen Eintrag, wenn keine ID vorhanden ist
+          this._diaryService.createEntry(entryData).then((ref: any) => {
+            // console.log('Eintrag erstellt', ref.key);
             // Weiterleitung oder Anzeigen einer Bestätigungsnachricht
-          }).catch(console.error);
+            this.entryForm.reset();
+            this.selectedFiles = undefined; // Setzen Sie die ausgewählten Dateien zurück
+          }).catch(error => {
+            console.error('Fehler beim Erstellen des Eintrags', error);
+          });
         }
-      }).catch(console.error);
+      }).catch(error => {
+        console.error('Fehler beim Hochladen der Bilder', error);
+      });
     }
   }
 
-  onFileSelected(event: any) {
-    this.selectedFiles = event.target.files;
+
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files) {
+      this.selectedFiles = input.files;
+      this.selectedFilesArray = Array.from(input.files);
+      this.fileObjectURLs = this.selectedFilesArray.map(file => URL.createObjectURL(file));
+    }
+  }
+
+  removeExistingImage(index: number): void {
+    if (this.currentEntry?.images && this.currentEntry.id) {
+      // Entfernen Sie das Bild aus dem Array
+      const removedImage = this.currentEntry.images.splice(index, 1)[0];
+
+      // Rufen Sie eine Methode auf dem Service auf, um das Bild in der Datenbank zu entfernen
+      this._diaryService.removeImage(this.currentEntry.id, removedImage).then(() => {
+        console.log('Bild erfolgreich entfernt');
+        // Hier könnten Sie zusätzliche Aktionen durchführen, wie das Aktualisieren der Ansicht
+      }).catch(error => {
+        console.error('Fehler beim Entfernen des Bildes', error);
+        // Fügen Sie das Bild wieder zum Array hinzu, wenn das Entfernen fehlschlägt
+        if (this.currentEntry) {
+          this.currentEntry.images.splice(index, 0, removedImage);
+        }
+      });
+    }
+  }
+
+
+  removeSelectedImage(index: number): void {
+    this.selectedFilesArray.splice(index, 1);
+    this.fileObjectURLs.splice(index, 1);
+    // Wenn Sie die FileList auch aktualisieren müssen, müssten Sie hier zusätzliche Logik einbauen.
+  }
+
+  cancel() {
+    this.router.navigate(['/calendar']);
   }
 }

@@ -1,8 +1,9 @@
 <!-- details.component.html -->
 <div id="carouselExampleControls" class="carousel slide" data-bs-ride="carousel">
   <div class="carousel-inner">
-    <div *ngFor="let image of entry.images; let isFirst = first" class="carousel-item" [class.active]="isFirst">
-      <img [src]="image" class="d-block w-100" alt="...">
+    <div class="carousel-item" [class.active]="true">
+      <!-- {{image}} -->
+      <img [src]="entry.images[0]" class="d-block w-100" alt="...">
     </div>
   </div>
   <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleControls" data-bs-slide="prev">
@@ -19,3 +20,4 @@
 <p>{{entry.text}} </p>
 
 <button (click)="editEntry()" class="btn btn-primary">Bearbeiten</button>
+<button (click)="cancel()" class="btn btn-danger">Abbrechen</button>
