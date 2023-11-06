@@ -1,0 +1,22 @@
+<div class="container">
+  <form [formGroup]="entryForm" (ngSubmit)="onSubmit()" class="form-group">
+    <div class="mb-3">
+      <label for="title" class="form-label">Titel</label>
+      <input type="text" id="title" class="form-control" formControlName="title">
+    </div>
+    <div class="mb-3">
+      <label for="date" class="form-label">Datum</label>
+      <input type="date" id="date" class="form-control" formControlName="date">
+    </div>
+    <div class="mb-3">
+      <label for="images" class="form-label">Bilder</label>
+      <input type="file" (change)="onFileSelected($event)" multiple formControlName="images" />
+      <!-- Beachten Sie, dass die Bild-URLs als kommaseparierte Strings eingegeben werden könnten -->
+    </div>
+    <div class="mb-3">
+      <label for="text" class="form-label">Text</label>
+      <textarea id="text" class="form-control" formControlName="text"></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="!entryForm.valid">Eintrag erstellen</button>
+  </form>
+</div>
