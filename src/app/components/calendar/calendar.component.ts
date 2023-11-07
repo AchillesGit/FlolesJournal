@@ -17,7 +17,6 @@ export class CalendarComponent implements OnInit {
     this.diaryService.getEntries().subscribe((entries) => {
       this.entriesGroupedByMonth = this.groupEntriesByMonth(entries);
       console.log(entries);
-
     });
   }
 
