@@ -12,6 +12,9 @@ export class DetailsComponent {
   /** The diary entry that is currently being displayed. */
   public entry: DiaryEntry = {} as DiaryEntry;
 
+  /** The index of the currently displayed image. */
+  public currentIndex: number = 0;
+
   constructor(
     private route: ActivatedRoute,
     private _diaryService: DiaryService,
@@ -30,6 +33,30 @@ export class DetailsComponent {
         // TODO: Show error message.
         console.error(error);
       }
+    }
+  }
+
+  /**
+   * Shows the next image in the image gallery.
+   * If the last image is currently displayed, the first image will be shown.
+   */
+  public showNext(): void {
+    if (this.entry.images && this.currentIndex < this.entry.images.length - 1) {
+      this.currentIndex++;
+    } else {
+      this.currentIndex = 0;
+    }
+  }
+
+  /**
+   * Shows the previous image in the image gallery.
+   * If the first image is currently displayed, the last image will be shown.
+   */
+  public showPrevious(): void {
+    if (this.entry.images && this.currentIndex > 0) {
+      this.currentIndex--;
+    } else {
+      this.currentIndex = this.entry.images ? this.entry.images.length - 1 : 0;
     }
   }
 

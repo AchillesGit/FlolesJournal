@@ -37,7 +37,9 @@
       <label for="text" class="form-label">Text</label>
       <textarea id="text" class="form-control" formControlName="text"></textarea>
     </div>
-    <button type="submit" class="btn btn-primary" [disabled]="!entryForm.valid">Eintrag erstellen</button>
+    <button type="submit" class="btn btn-primary" [disabled]="!entryForm.valid">
+      {{id? "Eintrag updaten": "Eintrag erstellen"}}
+    </button>
+    <button class="btn btn-danger" (click)="cancel()">Abbrechen</button>
   </form>
 </div>
-<button class="btn btn-danger" (click)="cancel()">Abbrechen</button>

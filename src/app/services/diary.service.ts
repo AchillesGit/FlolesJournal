@@ -97,26 +97,23 @@ export class DiaryService {
   public async removeImage(entryId: string, imageUrl: string): Promise<void> {
     const storage = getStorage();
 
-    // Die URL von der Realtime Database umwandeln, um den Storage-Pfad zu erhalten
+    // extract the image path from the URL
     const imagePath = new URL(imageUrl).pathname.split('%2F').slice(1).join('/');
 
-    // Erstellen Sie eine Referenz zum Bild im Storage
+    // create a reference to the image in the storage
     const imageRef = ref(storage, `images/${imagePath}`);
 
-    // Löschen Sie das Bild aus dem Storage
+    // delete the image from the storage
     await deleteObject(imageRef);
-    console.log('Bild erfolgreich aus dem Firebase Storage gelöscht');
 
-    // Nun müssen Sie die Bilder-URL aus der Eintrag-Daten in der Realtime Database entfernen
+    // delete the image from the realtime database entry
     const entryRef = dbRef(this.db, `/entries/${entryId}`);
     get(entryRef).then((snapshot) => {
       if (snapshot.exists()) {
         const entry = snapshot.val() as DiaryEntry;
         const imageIndex = entry.images.indexOf(imageUrl);
         if (imageIndex > -1) {
-          // Entfernen Sie das Bild aus dem Array
           entry.images.splice(imageIndex, 1);
-          // Aktualisieren Sie den Eintrag in der Realtime Database
           update(entryRef, { images: entry.images });
         }
       }
