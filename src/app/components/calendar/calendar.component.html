@@ -1,8 +1,8 @@
 <h1>Beiträge</h1>
 <button class="btn btn-primary" (click)="newEntry()">Neuer Eintrag</button>
 <div *ngFor="let month of getMonths()">
-  <!--  TODO: Month style -->
   <h2>{{ month }}</h2>
+  <img [src]="getImagePathForMonth(month)" alt="{{ month }} Bild" class="month-image">
   <div class="row">
     <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]">
       <div class="card mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
