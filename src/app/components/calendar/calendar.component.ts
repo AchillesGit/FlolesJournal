@@ -49,29 +49,37 @@ export class CalendarComponent implements OnInit {
    * groups the entries by month
    * @param entries
    * @returns
-   * @example November 2020: [entry1, entry2, entry3]
+   * @example 'YYYY-MM': [entry1, entry2, entry3]
    */
   private groupEntriesByMonth(entries: DiaryEntry[]): { [key: string]: DiaryEntry[] } {
-    const sortedEntries = entries.sort((a, b) => b.date.getTime() - a.date.getTime());
-    return sortedEntries.reduce((acc, entry) => {
-      const month = entry.date.toLocaleString('default', { month: 'long', year: 'numeric' });
-      if (!acc[month]) {
-        acc[month] = [];
+    return entries.reduce((acc, entry) => {
+      // Wir formatieren das Datum in einen String "YYYY-MM"
+      const monthKey = entry.date.toISOString().substring(0, 7);
+      if (!acc[monthKey]) {
+        acc[monthKey] = [];
       }
-      acc[month].push(entry);
+      acc[monthKey].push(entry);
       return acc;
     }, {} as { [key: string]: DiaryEntry[] });
   }
 
   /**
+   * Turns "YYYY-MM" into "Month YYYY
+   * @param dateString 'YYYY-MM'
+   */
+  public formatMonthYear(dateString: string): string {
+    const date = new Date(dateString);
+    const month = date.toLocaleString('de-DE', { month: 'long' });
+    return `${month} ${date.getFullYear()}`;
+  }
+
+  /**
    * Gets the image path for a given month.
-   * @param monthName The full name of the month (e.g., 'January').
+   * @param monthKey 'YYYY-MM'
    * @returns The path to the image.
    */
-  public getImagePathForMonth(monthName: string): string {
-    console.log(monthName + " 1");
-
-    const monthNumber = new Date(monthName + " 1").getMonth() + 1;
+  public getImagePathForMonth(monthKey: string): string {
+    const monthNumber = monthKey.split('-')[1]; // 'YYYY-MM' -> ['YYYY', 'MM']
     return `assets/${monthNumber}.png`;
   }
 

@@ -1,13 +1,8 @@
 <div class="content p-2">
   <button class="btn btn-primary" (click)="newEntry()">Neuer Eintrag</button>
   <div *ngFor="let month of getMonths()">
-    <!-- <div class="rounded-5 w-100" [style.background-image]="'url(' + (getImagePathForMonth(month) + ')'">
-      {{getImagePathForMonth(month)}}
-      dsds -->
-    <h2>{{ month }}</h2>
-    <!-- TODO: Hier einfach mit Index arbeiten -->
-    <img class="rounded-5" [src]="getImagePathForMonth(month)" alt="{{ month }} Bild" class="month-image">
-    <!-- </div> -->
+    <h2>{{ formatMonthYear(month) }}</h2>
+    <img [src]="getImagePathForMonth(month)" alt="{{ month }} Bild" class="month-image">
     <div class="row">
       <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]">
         <div class="card mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
