@@ -40,6 +40,8 @@ export class CalendarComponent implements OnInit {
   * @returns an array of all months in which entries exist
   */
   public getMonths(): string[] {
+    console.log(Object.keys(this.entriesGroupedByMonth));
+
     return Object.keys(this.entriesGroupedByMonth);
   }
 
@@ -67,6 +69,8 @@ export class CalendarComponent implements OnInit {
    * @returns The path to the image.
    */
   public getImagePathForMonth(monthName: string): string {
+    console.log(monthName + " 1");
+
     const monthNumber = new Date(monthName + " 1").getMonth() + 1;
     return `assets/${monthNumber}.png`;
   }

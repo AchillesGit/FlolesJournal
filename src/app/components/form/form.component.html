@@ -21,6 +21,7 @@
       </div>
       <div>
         <label for="newImages" class="form-label">Neue Bilder hinzufügen</label>
+        <!-- TODO: Galerie und only bilder! -->
         <input type="file" id="newImages" (change)="onFileSelected($event)" multiple>
         <div *ngIf="selectedFilesArray.length > 0">
           <p>Ausgewählte Bilder:</p>

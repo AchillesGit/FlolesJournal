@@ -1,6 +1,7 @@
 <div class="carousel slide" data-bs-ride="carousel">
   <div class="carousel-inner">
     <div *ngFor="let image of entry.images; let i = index" [class.active]="i === currentIndex" class="carousel-item">
+      <!-- TODO: Max height -->
       <img [src]="image" class="d-block w-100" alt="...">
     </div>
   </div>
