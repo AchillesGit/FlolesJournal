@@ -1,0 +1,23 @@
+@import "node_modules/bootstrap/scss/bootstrap";
+
+.carousel-item img {
+  width: 100%;
+  max-height: 350px;
+  object-fit: cover;
+}
+
+.content {
+  bottom: 30px;
+  p {
+    color: $gray-500;
+  }
+
+  div {
+    color: $gray-800;
+  }
+}
+
+.text-justify {
+  text-align: justify;
+  text-justify: inter-word;
+}

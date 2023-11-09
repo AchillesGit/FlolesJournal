@@ -1,7 +1,6 @@
 <div *ngIf="entry.images" class="carousel slide" data-bs-ride="carousel">
   <div class="carousel-inner">
     <div *ngFor="let image of entry.images; let i = index" [class.active]="i === currentIndex" class="carousel-item">
-      <!-- TODO: Max height -->
       <img [src]="image" class="d-block w-100" alt="...">
     </div>
   </div>
@@ -14,9 +13,17 @@
     <span class="visually-hidden">Next</span>
   </button>
 </div>
-<h1>{{entry.title}}</h1>
-<p>{{entry.date}}</p>
-<p>{{entry.text}} </p>
+<div class="container content position-relative px-4 pt-4 bg-white rounded-5">
+  <h1>{{entry.title}}</h1>
 
-<button (click)="editEntry()" class="btn btn-primary">Bearbeiten</button>
-<button (click)="cancel()" class="btn btn-danger">Abbrechen</button>
+  <p>
+    <i class="fa-regular fa-calendar-days me-2"></i> {{ entry.date | date: 'dd.MM.yyyy' }}
+  </p>
+
+  <div [innerHTML]="transformTextToHtml(entry.text)" class="text-justify mt-4"></div>
+
+  <div class="d-flex justify-content-center gap-2 mt-4">
+    <button (click)="cancel()" class="btn btn-dark">Zurück</button>
+    <button (click)="editEntry()" class="btn btn-dark">Bearbeiten</button>
+  </div>
+</div>

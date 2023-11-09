@@ -29,6 +29,8 @@ export class DetailsComponent {
       try {
         const entry = await this._diaryService.getEntry(entryId)
         this.entry = entry || {} as DiaryEntry;
+        console.log(entry);
+
       } catch (error) {
         // TODO: Show error message.
         console.error(error);
@@ -73,4 +75,9 @@ export class DetailsComponent {
   public cancel(): void {
     this.router.navigate(['/calendar']);
   }
+
+  transformTextToHtml(text: string): string {
+    return text.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
+  }
+
 }
