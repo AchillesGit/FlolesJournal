@@ -4,6 +4,7 @@
     <img [src]="getImagePathForMonth(month)" alt="{{ month }} Bild" class="month-image">
     <div class="row">
       <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]">
+        <!-- TODO: Shadow -->
         <div class="card mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
           <img *ngIf="entry.images[0]" [src]="entry.images[0]" alt="Eintragsbild" class="img-fluid"
             style="max-width: 100px; max-height: 100px; object-fit: cover;">

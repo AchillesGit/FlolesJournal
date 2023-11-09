@@ -40,8 +40,6 @@ export class CalendarComponent implements OnInit {
   * @returns an array of all months in which entries exist
   */
   public getMonths(): string[] {
-    console.log(Object.keys(this.entriesGroupedByMonth));
-
     return Object.keys(this.entriesGroupedByMonth);
   }
 

@@ -33,7 +33,6 @@ export class DetailsComponent {
 
       } catch (error) {
         // TODO: Show error message.
-        console.error(error);
       }
     }
   }
@@ -77,6 +76,7 @@ export class DetailsComponent {
   }
 
   transformTextToHtml(text: string): string {
+    if (!text) return text;
     return text.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
   }
 
