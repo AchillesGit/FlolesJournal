@@ -1,15 +1,15 @@
-<div class="carousel slide" data-bs-ride="carousel">
+<div *ngIf="entry.images" class="carousel slide" data-bs-ride="carousel">
   <div class="carousel-inner">
     <div *ngFor="let image of entry.images; let i = index" [class.active]="i === currentIndex" class="carousel-item">
       <!-- TODO: Max height -->
       <img [src]="image" class="d-block w-100" alt="...">
     </div>
   </div>
-  <button class="carousel-control-prev" type="button" (click)="showPrevious()">
+  <button *ngIf="entry.images.length > 1" class="carousel-control-prev" type="button" (click)="showPrevious()">
     <span class="carousel-control-prev-icon" aria-hidden="true"></span>
     <span class="visually-hidden">Previous</span>
   </button>
-  <button class="carousel-control-next" type="button" (click)="showNext()">
+  <button *ngIf="entry.images.length > 1" class="carousel-control-next" type="button" (click)="showNext()">
     <span class="carousel-control-next-icon" aria-hidden="true"></span>
     <span class="visually-hidden">Next</span>
   </button>

@@ -1,11 +1,12 @@
 {
-  "name": "FlolesJournal",
-  "short_name": "FlolesJournal",
-  "theme_color": "#1976d2",
-  "background_color": "#fafafa",
+  "name": "Floles Journal",
+  "short_name": "Flonal",
+  "theme_color": "#555555",
+  "background_color": "#FFFFFF",
   "display": "standalone",
   "scope": "./",
-  "start_url": "./",
+  "start_url": "/calendar",
+  "description": "Journal der zwei Süßies",
   "icons": [
     {
       "src": "assets/icons/android-chrome-192x192.png",
