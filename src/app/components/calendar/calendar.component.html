@@ -1,5 +1,4 @@
 <div class="content p-2">
-  <button class="btn btn-primary" (click)="newEntry()">Neuer Eintrag</button>
   <div *ngFor="let month of getMonths()">
     <h2>{{ formatMonthYear(month) }}</h2>
     <img [src]="getImagePathForMonth(month)" alt="{{ month }} Bild" class="month-image">
@@ -17,3 +16,7 @@
     </div>
   </div>
 </div>
+
+<button id="new-entry-button" class="btn btn-dark rounded-circle position-fixed" (click)="newEntry()">
+  <i class="fas fa-plus"></i>
+</button>
