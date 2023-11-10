@@ -1,7 +1,7 @@
 {
   "name": "Floles Journal",
-  "short_name": "Flonal",
-  "theme_color": "#555555",
+  "short_name": "Flole",
+  "theme_color": "#ffffff",
   "background_color": "#FFFFFF",
   "display": "standalone",
   "scope": "./",

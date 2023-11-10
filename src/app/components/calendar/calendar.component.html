@@ -1,16 +1,17 @@
-<div class="content p-2">
+<div class="content">
   <div *ngFor="let month of getMonths()">
-    <h2>{{ formatMonthYear(month) }}</h2>
-    <img [src]="getImagePathForMonth(month)" alt="{{ month }} Bild" class="month-image">
-    <div class="row">
+    <img [src]="getImagePathForMonth(month)" alt="{{ month }} Bild" class="w-100 rounded-5 mx-3">
+    <div class="row px-2 mt-3">
       <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]">
         <!-- TODO: Shadow -->
-        <div class="card mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
-          <img *ngIf="entry.images[0]" [src]="entry.images[0]" alt="Eintragsbild" class="img-fluid"
+        <div class="mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
+          <img *ngIf="entry.images[0]" [src]="entry.images[0]" alt="Eintragsbild" class="img-fluid rounded-4"
             style="max-width: 100px; max-height: 100px; object-fit: cover;">
-          <div class="card-body">
+          <div class="ms-3 d-flex flex-column justify-content-end" style="flex-grow: 1;">
             <h5 class="card-title">{{ entry.title }}</h5>
-            <p class="card-text">{{ entry.date | date: 'dd.MM.yyyy'}}</p>
+            <p class="mt-2 mb-0">
+              <i class="fa-regular fa-calendar-days me-2"></i> {{ entry.date | date: 'dd.MM.yyyy' }}
+            </p>
           </div>
         </div>
       </div>

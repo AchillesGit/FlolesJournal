@@ -62,23 +62,13 @@ export class CalendarComponent implements OnInit {
   }
 
   /**
-   * Turns "YYYY-MM" into "Month YYYY
-   * @param dateString 'YYYY-MM'
-   */
-  public formatMonthYear(dateString: string): string {
-    const date = new Date(dateString);
-    const month = date.toLocaleString('de-DE', { month: 'long' });
-    return `${month} ${date.getFullYear()}`;
-  }
-
-  /**
    * Gets the image path for a given month.
    * @param monthKey 'YYYY-MM'
    * @returns The path to the image.
    */
   public getImagePathForMonth(monthKey: string): string {
     const monthNumber = monthKey.split('-')[1]; // 'YYYY-MM' -> ['YYYY', 'MM']
-    return `assets/${monthNumber}.png`;
+    return `assets/${monthNumber}.PNG`;
   }
 
   /**
