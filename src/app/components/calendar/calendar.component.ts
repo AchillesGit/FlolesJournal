@@ -9,10 +9,11 @@ import { DiaryService } from 'src/app/services/diary.service';
   styleUrls: ['./calendar.component.scss']
 })
 export class CalendarComponent implements OnInit {
+
   /**
    * contains the entries grouped by month
    */
-  entriesGroupedByMonth: { [key: string]: DiaryEntry[] } = {};
+  public entriesGroupedByMonth: { [key: string]: DiaryEntry[] } = {};
 
   constructor(
     private _diaryService: DiaryService,
@@ -84,5 +85,16 @@ export class CalendarComponent implements OnInit {
    */
   public newEntry() {
     this.router.navigate(['/form']);
+  }
+
+  /**
+   * returns the name of the given month in german
+   * @param month 'YYYY-MM'
+   * @returns the name of the given month in german
+   */
+  public getMonthName(month: string): string {
+    const monthNumber = month.split('-')[1];
+    const monthName = new Date(2000, Number(monthNumber) - 1, 1).toLocaleString('de-DE', { month: 'long' });
+    return monthName;
   }
 }

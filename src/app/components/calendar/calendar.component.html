@@ -1,10 +1,15 @@
-<div class="content">
+<div class="content pt-3">
+  <div class="year w-100 d-flex align-items-center justify-content-center shadow-sm">
+    2023
+  </div>
   <div *ngFor="let month of getMonths()">
-    <img [src]="getImagePathForMonth(month)" alt="{{ month }} Bild" class="w-100 rounded-5 mx-3">
+    <div class="month d-flex align-items-center justify-content-center mt-5">
+      {{getMonthName(month)}}
+    </div>
     <div class="row px-2 mt-3">
-      <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]">
-        <!-- TODO: Shadow -->
+      <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]; index as i">
         <div class="mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
+          <!-- Todo Shadow -->
           <img *ngIf="entry.images[0]" [src]="entry.images[0]" alt="Eintragsbild" class="img-fluid rounded-4"
             style="max-width: 100px; max-height: 100px; object-fit: cover;">
           <div class="ms-3 d-flex flex-column justify-content-end" style="flex-grow: 1;">
@@ -14,6 +19,7 @@
             </p>
           </div>
         </div>
+        <hr *ngIf="i !== entriesGroupedByMonth[month].length - 1" class="w-75 mx-auto text-secondary">
       </div>
     </div>
   </div>
