@@ -122,6 +122,11 @@ export class FormComponent implements OnInit {
     }
   }
 
+  triggerFileSelect(): void {
+    const fileInput: HTMLElement = document.getElementById('newImages') as HTMLElement;
+    fileInput.click();
+  }
+
   /**
    * Removes an image from the current entry.
    * If the image could not be removed from the storage, it is added back to the array.

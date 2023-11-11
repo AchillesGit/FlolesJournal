@@ -1,46 +1,69 @@
 <div class="container">
-  <form [formGroup]="entryForm" (ngSubmit)="onSubmit()" class="form-group">
-    <div class="mb-3">
-      <label for="title" class="form-label">Titel</label>
-      <input type="text" id="title" class="form-control" formControlName="title">
-    </div>
-    <div class="mb-3">
-      <label for="date" class="form-label">Datum</label>
-      <input type="date" id="date" class="form-control" formControlName="date">
-    </div>
-    <div class="mb-3">
-      <label for="images" class="form-label">Bilder</label>
-      <div *ngIf="currentEntry?.images">
-        <p>Vorhandene Bilder:</p>
-        <ul>
-          <li *ngFor="let image of currentEntry?.images; let i = index">
-            <img [src]="image" alt="Bild" style="width: 100px; height: auto;">
-            <button type="button" class="btn btn-danger btn-sm" (click)="removeExistingImage(i)">Entfernen</button>
-          </li>
-        </ul>
-      </div>
-      <div>
-        <label for="newImages" class="form-label">Neue Bilder hinzufügen</label>
-        <!-- TODO: Galerie und only bilder! -->
-        <input type="file" id="newImages" (change)="onFileSelected($event)" multiple>
-        <div *ngIf="selectedFilesArray.length > 0">
-          <p>Ausgewählte Bilder:</p>
-          <ul>
-            <li *ngFor="let fileUrl of fileObjectURLs; let i = index">
-              <img [src]="fileUrl" alt="Bild" style="width: 100px; height: auto;">
-              <button type="button" class="btn btn-danger btn-sm" (click)="removeSelectedImage(i)">Entfernen</button>
-            </li>
-          </ul>
+  <h1 class="mt-3 mb-4 text-center">{{id? "Eintrag bearbeiten":"Neuer Eintrag"}}</h1>
+  <div class="card">
+    <div class="card-body">
+      <form [formGroup]="entryForm" (ngSubmit)="onSubmit()" class="form-group">
+
+
+        <div class="mb-4">
+          <h5>Titel<span class="text-danger">*</span></h5>
+          <input type="text" id="title" class="form-control" formControlName="title"
+            placeholder="Geben Sie den Titel ein">
         </div>
-      </div>
+
+
+        <div class="mb-4">
+          <h5>Datum<span class="text-danger">*</span></h5>
+          <input type="date" id="date" class="form-control" formControlName="date">
+        </div>
+
+
+        <div class="mb-4">
+          <h5>Bilder</h5>
+          <div *ngIf="currentEntry?.images" class="mb-2">
+            <div class="d-flex flex-wrap gap-2">
+              <div *ngFor="let image of currentEntry?.images; let i = index" class="d-flex align-items-center">
+                <img [src]="image" alt="Bild {{ i + 1 }}" class="img-fluid" style="width: 100px; height: auto;">
+                <button type="button" class="text-danger bg-transparent border-0 p-0" (click)="removeExistingImage(i)"
+                  title="Bild entfernen">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button id="custom-button" class="btn btn-outline-primary rounded-circle" (click)="triggerFileSelect()">
+              <i class="fas fa-plus"></i>
+            </button>
+            <input type="file" id="newImages" (change)="onFileSelected($event)" multiple
+              accept="image/png, image/jpeg, image/gif" style="display: none;">
+
+            <div *ngIf="selectedFilesArray.length > 0" class="mt-2">
+              <div class="d-flex gap-2 w-100 flex-wrap justify-content-between">
+
+                <div *ngFor="let fileUrl of fileObjectURLs; let i=index">
+                  <img [src]="fileUrl" alt="Bild {{ i + 1 }}" class="image-preview">
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <h5>Text<span class="text-danger">*</span></h5>
+          <textarea id="text" class="form-control" formControlName="text"
+            placeholder="Geben Sie hier Ihren Text ein (min. 10 Zeichen)"></textarea>
+        </div>
+
+        <div class="d-flex justify-content-between">
+          <button class="btn btn-outline-danger rounded-pill" (click)="cancel()">Abbrechen</button>
+          <button type="submit" class="btn btn-outline-primary rounded-pill" [disabled]="!entryForm.valid">
+            {{id? "Eintrag updaten": "Eintrag erstellen"}}
+          </button>
+        </div>
+      </form>
     </div>
-    <div class="mb-3">
-      <label for="text" class="form-label">Text</label>
-      <textarea id="text" class="form-control" formControlName="text"></textarea>
-    </div>
-    <button type="submit" class="btn btn-primary" [disabled]="!entryForm.valid">
-      {{id? "Eintrag updaten": "Eintrag erstellen"}}
-    </button>
-    <button class="btn btn-danger" (click)="cancel()">Abbrechen</button>
-  </form>
+  </div>
 </div>

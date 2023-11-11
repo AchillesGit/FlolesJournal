@@ -9,7 +9,7 @@
     <div class="row px-2 mt-3">
       <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]; index as i">
         <div class="mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
-          <!-- Todo Shadow -->
+          <!-- TODO: Shadow -->
           <img *ngIf="entry.images[0]" [src]="entry.images[0]" alt="Eintragsbild" class="img-fluid rounded-4"
             style="max-width: 100px; max-height: 100px; object-fit: cover;">
           <div class="ms-3 d-flex flex-column justify-content-end" style="flex-grow: 1;">

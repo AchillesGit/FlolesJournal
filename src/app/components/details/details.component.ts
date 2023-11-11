@@ -29,8 +29,6 @@ export class DetailsComponent {
       try {
         const entry = await this._diaryService.getEntry(entryId)
         this.entry = entry || {} as DiaryEntry;
-        console.log(entry);
-
       } catch (error) {
         // TODO: Show error message.
       }

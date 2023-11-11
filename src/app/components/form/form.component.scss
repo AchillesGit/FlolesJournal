@@ -26,3 +26,18 @@
 .custom-file-input:hover + .file-input-label {
   background-color: #0056b3;
 }
+
+textarea {
+  height: 15rem;
+}
+
+.image-preview {
+  width: 150px;
+  height: auto;
+}
+
+.btn-img-delete {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+}
