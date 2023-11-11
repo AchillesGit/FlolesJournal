@@ -99,6 +99,7 @@ export class FormComponent implements OnInit {
           await this._diaryService.createEntry(entryData)
           this.entryForm.reset();
           this.selectedFiles = undefined;
+          this.router.navigate(['/calendar']);
         }
       }).catch(error => {
         // TODO: Show error message.
@@ -122,7 +123,11 @@ export class FormComponent implements OnInit {
     }
   }
 
-  triggerFileSelect(): void {
+  /**
+   * Triggers the file input to open the file selection dialog.
+   */
+  public triggerFileSelect(event: Event): void {
+    event.preventDefault();
     const fileInput: HTMLElement = document.getElementById('newImages') as HTMLElement;
     fileInput.click();
   }
