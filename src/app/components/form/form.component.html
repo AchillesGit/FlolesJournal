@@ -26,8 +26,8 @@
             <div class="d-flex flex-wrap gap-2">
               <div *ngFor="let image of currentEntry?.images; let i = index" class="d-flex align-items-center">
                 <img [src]="image" alt="Bild {{ i + 1 }}" class="img-fluid" style="width: 100px; height: auto;">
-                <button type="button" class="text-danger bg-transparent border-0 p-0" (click)="removeExistingImage(i)"
-                  title="Bild entfernen">
+                <button type="button" class="text-danger bg-transparent border-0 p-0 ms-2"
+                  (click)="removeExistingImage(i)" title="Bild entfernen">
                   <i class="fas fa-trash"></i>
                 </button>
               </div>

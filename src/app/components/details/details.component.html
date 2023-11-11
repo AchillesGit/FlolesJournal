@@ -1,3 +1,7 @@
+<button (click)="cancel()" class="btn btn-icon-only position-fixed z-3">
+  <i class="fa-solid fa-arrow-left"></i>
+</button>
+
 <div *ngIf="entry.images" class="carousel slide" data-bs-ride="carousel">
   <div class="carousel-inner">
     <div *ngFor="let image of entry.images; let i = index" [class.active]="i === currentIndex" class="carousel-item">

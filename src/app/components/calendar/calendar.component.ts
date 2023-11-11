@@ -51,6 +51,9 @@ export class CalendarComponent implements OnInit {
    * @example 'YYYY-MM': [entry1, entry2, entry3]
    */
   private groupEntriesByMonth(entries: DiaryEntry[]): { [key: string]: DiaryEntry[] } {
+    // sort entries by date reverse
+    entries.sort((a, b) => b.date.getTime() - a.date.getTime());
+
     return entries.reduce((acc, entry) => {
       // Wir formatieren das Datum in einen String "YYYY-MM"
       const monthKey = entry.date.toISOString().substring(0, 7);
