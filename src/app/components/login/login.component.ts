@@ -32,7 +32,6 @@ export class LoginComponent {
       this.authService.login(this.user.email, this.user.password)
         .then(() => {
           console.log('Login successful');
-          this.toggleFullscreen();
           this.router.navigate(['calendar']);
         })
         .catch((error) => {
@@ -42,19 +41,4 @@ export class LoginComponent {
     }
   }
 
-  /**
-   * Toggles the fullscreen mode.
-   */
-  public toggleFullscreen(): void {
-    let elem = document.documentElement;
-    if (!document.fullscreenElement) {
-      if (elem.requestFullscreen) {
-        elem.requestFullscreen();
-      }
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      }
-    }
-  }
 }

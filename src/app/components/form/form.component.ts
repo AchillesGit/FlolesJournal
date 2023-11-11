@@ -77,9 +77,16 @@ export class FormComponent implements OnInit {
   public onSubmit(): void {
     if (this.entryForm.valid) {
       // upload the images if there are any
-      const imageUploadPromises = this.selectedFiles ?
-        Array.from(this.selectedFiles).map(file => this._diaryService.uploadImage(file)) :
-        [];
+      let imageUploadPromises: Promise<string>[] = [];
+      try {
+        imageUploadPromises = this.selectedFiles ?
+          Array.from(this.selectedFiles).map(file => this._diaryService.uploadImage(file)) :
+          [];
+      } catch (error) {
+        console.error('Fehler beim Hochladen der Bilder', error);
+        this._errorService.setError(error);
+        return;
+      }
 
       Promise.all(imageUploadPromises).then(async (imageUrls) => {
         const entryData: any = {
