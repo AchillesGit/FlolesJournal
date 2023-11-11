@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
+import { ErrorService } from 'src/app/services/error.service';
 
 @Component({
   selector: 'app-login',
@@ -16,7 +17,10 @@ export class LoginComponent {
     password: ''
   };
 
-  constructor(private authService: AuthService, private router: Router) { }
+  constructor(
+    private authService: AuthService,
+    private _errorService: ErrorService,
+    private router: Router) { }
 
   /**
    * Logs in the user.
@@ -32,8 +36,8 @@ export class LoginComponent {
           this.router.navigate(['calendar']);
         })
         .catch((error) => {
+          this._errorService.setError(error);
           console.error('Login failed', error);
-          // TODO: Display error message
         });
     }
   }

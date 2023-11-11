@@ -3,6 +3,7 @@ import { FormGroup, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
+import { ErrorService } from 'src/app/services/error.service';
 
 @Component({
   selector: 'app-form',
@@ -10,6 +11,7 @@ import { DiaryService } from 'src/app/services/diary.service';
   styleUrls: ['./form.component.scss']
 })
 export class FormComponent implements OnInit {
+
   // Holds the list of files selected by the user.
   selectedFiles!: FileList | undefined;
   // An array representation of the selected files for easier manipulation.
@@ -24,8 +26,9 @@ export class FormComponent implements OnInit {
   entryForm: FormGroup;
 
   constructor(
-    private fb: FormBuilder,
     private _diaryService: DiaryService,
+    private _errorService: ErrorService,
+    private fb: FormBuilder,
     private route: ActivatedRoute,
     private router: Router) {
     this.entryForm = this.fb.group({
@@ -59,8 +62,8 @@ export class FormComponent implements OnInit {
         this.entryForm.patchValue(entryDataForForm);
       }
     } catch (error) {
-      // TODO: Show error message.
       console.error(error);
+      this._errorService.setError(error);
     }
   }
 
@@ -102,8 +105,8 @@ export class FormComponent implements OnInit {
           this.router.navigate(['/calendar']);
         }
       }).catch(error => {
-        // TODO: Show error message.
         console.error('Fehler beim Hochladen der Bilder', error);
+        this._errorService.setError(error);
       });
     }
   }
@@ -143,8 +146,9 @@ export class FormComponent implements OnInit {
       try {
         await this._diaryService.removeImage(this.currentEntry.id, removedImage)
       } catch (error) {
-        // TODO: Show error message.
         console.error('Fehler beim Löschen des Bildes', error);
+        this._errorService.setError(error);
+        // add the image back to the array if it could not be removed
         if (this.currentEntry) {
           this.currentEntry.images.splice(index, 0, removedImage);
         }

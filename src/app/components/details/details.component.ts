@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
+import { ErrorService } from 'src/app/services/error.service';
 
 @Component({
   selector: 'app-details',
@@ -16,8 +17,9 @@ export class DetailsComponent {
   public currentIndex: number = 0;
 
   constructor(
-    private route: ActivatedRoute,
     private _diaryService: DiaryService,
+    private _errorService: ErrorService,
+    private route: ActivatedRoute,
     private router: Router) { }
 
   /**
@@ -30,7 +32,8 @@ export class DetailsComponent {
         const entry = await this._diaryService.getEntry(entryId)
         this.entry = entry || {} as DiaryEntry;
       } catch (error) {
-        // TODO: Show error message.
+        console.error(error);
+        this._errorService.setError(error);
       }
     }
   }

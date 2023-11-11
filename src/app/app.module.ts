@@ -16,6 +16,7 @@ import { getDatabase, provideDatabase } from '@angular/fire/database';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ServiceWorkerModule } from '@angular/service-worker';
+import { ErrorComponent } from './components/error/error.component';
 
 @NgModule({
   declarations: [
@@ -23,7 +24,8 @@ import { ServiceWorkerModule } from '@angular/service-worker';
     DetailsComponent,
     FormComponent,
     LoginComponent,
-    AppRootComponent
+    AppRootComponent,
+    ErrorComponent
   ],
   imports: [
     BrowserModule,

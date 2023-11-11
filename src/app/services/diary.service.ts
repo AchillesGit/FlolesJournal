@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Database, ref as dbRef, get, push, onValue, query, DatabaseReference, update, getDatabase } from '@angular/fire/database';
 import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject } from 'firebase/storage';
-import { Observable } from 'rxjs';
 import { DiaryEntry } from '../models/DiaryEntry';
 
 @Injectable({

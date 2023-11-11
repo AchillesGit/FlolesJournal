@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
+import { ErrorService } from 'src/app/services/error.service';
 
 @Component({
   selector: 'app-calendar',
@@ -17,6 +18,7 @@ export class CalendarComponent implements OnInit {
 
   constructor(
     private _diaryService: DiaryService,
+    private _errorService: ErrorService,
     private router: Router
   ) { }
 
@@ -31,8 +33,8 @@ export class CalendarComponent implements OnInit {
     try {
       const entries = await this._diaryService.getEntries();
       this.entriesGroupedByMonth = this.groupEntriesByMonth(entries);
-    } catch (error) {
-      // TODO: show error message
+    } catch (error: Error | any) {
+      this._errorService.setError(error);
       console.error(error);
     }
   }

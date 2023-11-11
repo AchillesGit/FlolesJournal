@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-root', // Achten Sie darauf, dass es 'app-root' ist, nicht 'app-app-root'
-  template: `<router-outlet></router-outlet>`,
+  templateUrl: './app-root.component.html',
   styleUrls: ['./app-root.component.scss']
 })
 export class AppRootComponent {
