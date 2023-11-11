@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Database, ref as dbRef, get, push, onValue, query, DatabaseReference, update, getDatabase } from '@angular/fire/database';
+import { Database, ref as dbRef, get, push, onValue, query, update, remove } from '@angular/fire/database';
 import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject } from 'firebase/storage';
 import { DiaryEntry } from '../models/DiaryEntry';
 
@@ -117,6 +117,36 @@ export class DiaryService {
         }
       }
     });
+  }
+
+  /**
+   * deletes an entry and its images from the database and the storage
+   * @param entryId
+   */
+  public async deleteEntryAndImages(entryId: string): Promise<void> {
+    const storage = getStorage();
+    const entryRef = dbRef(this.db, `/entries/${entryId}`);
+
+    // get the entry from the database
+    const snapshot = await get(entryRef);
+    if (snapshot.exists()) {
+      const entry = snapshot.val() as DiaryEntry;
+
+      // delete all images from the storage
+      for (const imageUrl of entry.images) {
+        // extract the image path from the URL
+        const imagePath = new URL(imageUrl).pathname.split('%2F').slice(1).join('/');
+
+        // create a reference to the image in the storage
+        const imageRef = ref(getStorage(), `images/${imagePath}`);
+
+        // delete the image from the storage
+        await deleteObject(imageRef);
+      }
+
+      // delete the entry from the database
+      await remove(entryRef);
+    }
   }
 }
 

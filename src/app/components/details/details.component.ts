@@ -76,9 +76,27 @@ export class DetailsComponent {
     this.router.navigate(['/calendar']);
   }
 
-  transformTextToHtml(text: string): string {
+  /**
+   * Transforms the given text to HTML.
+   */
+  public transformTextToHtml(text: string): string {
     if (!text) return text;
     return text.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
+  }
+
+  /**
+   * Deletes the currently displayed entry from the database.
+   */
+  public async deleteEntry(): Promise<void> {
+    if (confirm('Are you sure you want to delete this entry?') && this.entry.id) {
+      try {
+        await this._diaryService.deleteEntryAndImages(this.entry.id);
+        this.router.navigate(['/calendar']);
+      } catch (error) {
+        console.error(error);
+        this._errorService.setError(error);
+      }
+    }
   }
 
 }
