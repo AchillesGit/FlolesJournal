@@ -27,17 +27,19 @@ export class LoginComponent {
    * If the login is successful, the user is redirected to the calendar page.
    * If the login fails, an error message is displayed.
    */
-  public onSubmit(): void {
+  public async onSubmit(): Promise<void> {
     if (this.user.email && this.user.password) {
-      this.authService.login(this.user.email, this.user.password)
-        .then(() => {
-          console.log('Login successful');
+      try {
+        const logInData = await this.authService.login(this.user.email, this.user.password);
+        if (logInData && logInData.name !== "" && logInData.uID !== "") {
           this.router.navigate(['calendar']);
-        })
-        .catch((error) => {
-          this._errorService.setError(error);
-          console.error('Login failed', error);
-        });
+        } else {
+          throw new Error("Login failed");
+        }
+      } catch (error: Error | any) {
+        console.error(error);
+        this._errorService.setError(error);
+      }
     }
   }
 

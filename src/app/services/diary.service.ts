@@ -2,18 +2,23 @@ import { Injectable } from '@angular/core';
 import { Database, ref as dbRef, get, push, onValue, query, update, remove } from '@angular/fire/database';
 import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject } from 'firebase/storage';
 import { DiaryEntry } from '../models/DiaryEntry';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class DiaryService {
-  constructor(private db: Database) { }
+  constructor(
+    private db: Database,
+    private _authService: AuthService) { }
 
   /**
    * creates a new entry in the database
    * @param entry
    */
   public async createEntry(entry: DiaryEntry): Promise<string> {
+    entry.modifiedAt = new Date();
+    entry.modifiedBy = this._authService.user.uID;
     const entriesRef = dbRef(this.db, '/entries');
     const newEntryRef = await push(entriesRef, entry);
     return newEntryRef.key || "";
@@ -85,6 +90,8 @@ export class DiaryService {
    * @param entryData
    */
   public async updateEntry(id: string, entryData: DiaryEntry): Promise<void> {
+    entryData.modifiedAt = new Date();
+    entryData.modifiedBy = this._authService.user.uID;
     const entryRef = dbRef(this.db, `/entries/${id}`);
     await update(entryRef, entryData);
   }
@@ -150,7 +157,3 @@ export class DiaryService {
     }
   }
 }
-
-
-
-

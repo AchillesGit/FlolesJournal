@@ -4,4 +4,6 @@ export interface DiaryEntry {
   date: Date;
   images: string[];
   text: string;
+  modifiedBy: string;
+  modifiedAt: Date;
 }
