@@ -10,6 +10,9 @@ import { ErrorService } from 'src/app/services/error.service';
   styleUrls: ['./calendar.component.scss']
 })
 export class CalendarComponent implements OnInit {
+  selectedYear = 2023;
+  years = [2022, 2021, 2020];
+
 
   /**
    * contains the entries grouped by month
@@ -24,6 +27,10 @@ export class CalendarComponent implements OnInit {
 
   async ngOnInit() {
     await this.loadEntries();
+  }
+
+  selectYear(year: number): void {
+    this.selectedYear = year;
   }
 
   /**
