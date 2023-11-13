@@ -25,7 +25,19 @@ p {
 }
 
 .year {
-  font-family: "Great Vibes", cursive;
-  font-size: 2rem;
-  font-weight: 600;
+  font-size: 1.8rem;
+  font-weight: 400;
+}
+
+#logo {
+  width: 25px;
+}
+
+.dropdown-menu {
+  right: 0;
+  transform: translateX(-110px);
+}
+
+.burger {
+  font-size: 1.3rem;
 }

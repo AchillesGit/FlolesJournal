@@ -38,8 +38,9 @@ export class DiaryService {
   }
 
   /**
-   * loads all entries from the database
-   * @returns an array of all entries
+   * fetches all entries from the database for the given year
+   * @param year the year for which the entries should be fetched
+   * @returns an array of entries
    */
   public async getEntries(year: number): Promise<DiaryEntry[]> {
     const entriesRef = dbRef(this.db, '/entries');

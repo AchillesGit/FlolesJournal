@@ -10,8 +10,15 @@ import { ErrorService } from 'src/app/services/error.service';
   styleUrls: ['./calendar.component.scss']
 })
 export class CalendarComponent implements OnInit {
-  public selectedYear = 2023;
-  public years = [2024, 2023, 2022];
+  public selectedYear = new Date().getFullYear();
+
+  private startYear = 2023;
+
+  /**
+   * contains all years from the start year to the selected year
+   */
+  public years =
+    new Array(this.selectedYear - this.startYear + 1).fill(0).map((_, i) => this.startYear + i).reverse();
 
 
   /**
