@@ -6,16 +6,16 @@
 
 .content {
   bottom: 30px;
-  p {
-    color: #adb5bd;
-  }
-
-  div {
-    color: #343a40;
-  }
+}
+.entrie-text {
+  color: #343a40;
 }
 
 .text-justify {
   text-align: justify;
   text-justify: inter-word;
+}
+
+.create-date {
+  color: #adb5bd;
 }

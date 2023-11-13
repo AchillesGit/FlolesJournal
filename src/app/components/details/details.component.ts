@@ -29,7 +29,8 @@ export class DetailsComponent {
     const entryId = this.route.snapshot.paramMap.get('id');
     if (entryId) {
       try {
-        const entry = await this._diaryService.getEntry(entryId)
+        const entry = await this._diaryService.getEntry(entryId);
+        console.log(entry);
         this.entry = entry || {} as DiaryEntry;
       } catch (error) {
         console.error(error);

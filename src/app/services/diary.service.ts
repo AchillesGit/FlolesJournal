@@ -3,6 +3,7 @@ import { Database, ref as dbRef, get, push, onValue, query, update, remove } fro
 import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject } from 'firebase/storage';
 import { DiaryEntry } from '../models/DiaryEntry';
 import { AuthService } from './auth.service';
+import { uIds } from '../models/UserNameMapping';
 
 @Injectable({
   providedIn: 'root'
@@ -74,6 +75,8 @@ export class DiaryService {
         const entry = snapshot.val() as DiaryEntry;
         entry.id = snapshot.key || "";
         entry.date = new Date(entry.date);
+        entry.modifiedAt = new Date(entry.modifiedAt);
+        entry.modifiedBy = uIds[entry.modifiedBy as keyof typeof uIds || ""] || "";
         return entry;
       } else {
         return null;
@@ -132,7 +135,6 @@ export class DiaryService {
    * @param entryId
    */
   public async deleteEntryAndImages(entryId: string): Promise<void> {
-    const storage = getStorage();
     const entryRef = dbRef(this.db, `/entries/${entryId}`);
 
     // get the entry from the database

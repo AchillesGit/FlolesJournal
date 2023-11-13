@@ -11,7 +11,9 @@ export class AuthService {
     name: ''
   };
 
-  constructor(private auth: Auth) { }
+  constructor(private auth: Auth) {
+    this.getUser();
+  }
 
   /**
    * logs the user in
@@ -31,5 +33,13 @@ export class AuthService {
    */
   public logout() {
     return signOut(this.auth);
+  }
+
+  private async getUser() {
+    const user = this.auth.currentUser;
+    if (user) {
+      this.user.name = uIds[user.uid as keyof typeof uIds || ""] || "";
+      this.user.uID = user.uid;
+    }
   }
 }
