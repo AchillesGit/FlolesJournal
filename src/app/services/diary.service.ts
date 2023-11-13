@@ -18,12 +18,8 @@ export class DiaryService {
    * @param entry
    */
   public async createEntry(entry: DiaryEntry): Promise<string> {
-    console.log(entry);
-
     entry.modifiedAt = new Date().toISOString().substring(0, 10);
     entry.modifiedBy = this._authService.user.uID;
-    console.log(entry);
-
     const entriesRef = dbRef(this.db, '/entries');
     const newEntryRef = await push(entriesRef, entry);
     return newEntryRef.key || "";
