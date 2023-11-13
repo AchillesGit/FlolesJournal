@@ -6,3 +6,28 @@ body,
 html {
   overflow-x: hidden;
 }
+
+.dropdown-menu {
+  right: 0;
+  transform: translateX(-110px);
+}
+
+.navbar-caption {
+  font-size: 1.8rem;
+  font-weight: 300;
+  color: white;
+}
+
+.logo {
+  width: 25px;
+  filter: invert(100%);
+}
+
+.navbar-icon {
+  font-size: 1.2rem;
+  color: white;
+}
+
+.navbar {
+  background: linear-gradient(to left, #0d6efd, #dc3545);
+}

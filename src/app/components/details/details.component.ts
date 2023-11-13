@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
 import { ErrorService } from 'src/app/services/error.service';
+import { LoadingService } from 'src/app/services/loading.service';
 
 @Component({
   selector: 'app-details',
@@ -19,6 +20,7 @@ export class DetailsComponent {
   constructor(
     private _diaryService: DiaryService,
     private _errorService: ErrorService,
+    private _loadingService: LoadingService,
     private route: ActivatedRoute,
     private router: Router) { }
 
@@ -29,12 +31,14 @@ export class DetailsComponent {
     const entryId = this.route.snapshot.paramMap.get('id');
     if (entryId) {
       try {
+        this._loadingService.show();
         const entry = await this._diaryService.getEntry(entryId);
-        console.log(entry);
         this.entry = entry || {} as DiaryEntry;
       } catch (error) {
         console.error(error);
         this._errorService.setError(error);
+      } finally {
+        this._loadingService.hide();
       }
     }
   }
@@ -91,11 +95,14 @@ export class DetailsComponent {
   public async deleteEntry(): Promise<void> {
     if (confirm('Are you sure you want to delete this entry?') && this.entry.id) {
       try {
+        this._loadingService.show();
         await this._diaryService.deleteEntryAndImages(this.entry.id);
         this.router.navigate(['/calendar']);
       } catch (error) {
         console.error(error);
         this._errorService.setError(error);
+      } finally {
+        this._loadingService.hide();
       }
     }
   }

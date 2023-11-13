@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
 import { ErrorService } from 'src/app/services/error.service';
+import { LoadingService } from 'src/app/services/loading.service';
 
 @Component({
   selector: 'app-calendar',
@@ -29,6 +30,7 @@ export class CalendarComponent implements OnInit {
   constructor(
     private _diaryService: DiaryService,
     private _errorService: ErrorService,
+    private _loadingService: LoadingService,
     private router: Router
   ) { }
 
@@ -46,11 +48,14 @@ export class CalendarComponent implements OnInit {
    */
   private async loadEntries(year: number) {
     try {
+      this._loadingService.show();
       const entries = await this._diaryService.getEntries(year);
       this.entriesGroupedByMonth = this.groupEntriesByMonth(entries);
     } catch (error: Error | any) {
       this._errorService.setError(error);
       console.error(error);
+    } finally {
+      this._loadingService.hide();
     }
   }
 

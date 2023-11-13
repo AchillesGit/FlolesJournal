@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { ErrorService } from 'src/app/services/error.service';
 
 @Component({
   selector: 'app-root', // Achten Sie darauf, dass es 'app-root' ist, nicht 'app-app-root'
@@ -6,6 +7,5 @@ import { Component } from '@angular/core';
   styleUrls: ['./app-root.component.scss']
 })
 export class AppRootComponent {
-  constructor() {
-  }
+
 }

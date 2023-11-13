@@ -18,8 +18,12 @@ export class DiaryService {
    * @param entry
    */
   public async createEntry(entry: DiaryEntry): Promise<string> {
-    entry.modifiedAt = new Date();
+    console.log(entry);
+
+    entry.modifiedAt = new Date().toISOString().substring(0, 10);
     entry.modifiedBy = this._authService.user.uID;
+    console.log(entry);
+
     const entriesRef = dbRef(this.db, '/entries');
     const newEntryRef = await push(entriesRef, entry);
     return newEntryRef.key || "";
@@ -78,7 +82,6 @@ export class DiaryService {
         const entry = snapshot.val() as DiaryEntry;
         entry.id = snapshot.key || "";
         entry.date = new Date(entry.date);
-        entry.modifiedAt = new Date(entry.modifiedAt);
         entry.modifiedBy = uIds[entry.modifiedBy as keyof typeof uIds || ""] || "";
         return entry;
       } else {
@@ -96,7 +99,6 @@ export class DiaryService {
    * @param entryData
    */
   public async updateEntry(id: string, entryData: DiaryEntry): Promise<void> {
-    entryData.modifiedAt = new Date();
     entryData.modifiedBy = this._authService.user.uID;
     const entryRef = dbRef(this.db, `/entries/${id}`);
     await update(entryRef, entryData);
@@ -145,16 +147,18 @@ export class DiaryService {
     if (snapshot.exists()) {
       const entry = snapshot.val() as DiaryEntry;
 
-      // delete all images from the storage
-      for (const imageUrl of entry.images) {
-        // extract the image path from the URL
-        const imagePath = new URL(imageUrl).pathname.split('%2F').slice(1).join('/');
+      if (entry.images) {
+        // delete all images from the storage
+        for (const imageUrl of entry.images) {
+          // extract the image path from the URL
+          const imagePath = new URL(imageUrl).pathname.split('%2F').slice(1).join('/');
 
-        // create a reference to the image in the storage
-        const imageRef = ref(getStorage(), `images/${imagePath}`);
+          // create a reference to the image in the storage
+          const imageRef = ref(getStorage(), `images/${imagePath}`);
 
-        // delete the image from the storage
-        await deleteObject(imageRef);
+          // delete the image from the storage
+          await deleteObject(imageRef);
+        }
       }
 
       // delete the entry from the database

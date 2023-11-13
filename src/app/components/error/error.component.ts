@@ -7,7 +7,7 @@ import { ErrorService } from 'src/app/services/error.service';
   styleUrls: ['./error.component.scss']
 })
 export class ErrorComponent {
-  public error: any;
+  error: any;
 
   constructor(private _errorService: ErrorService) {
     this._errorService.error$.subscribe(error => {

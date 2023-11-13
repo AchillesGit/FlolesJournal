@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
 import { ErrorService } from 'src/app/services/error.service';
+import { LoadingService } from 'src/app/services/loading.service';
 
 @Component({
   selector: 'app-form',
@@ -28,6 +29,7 @@ export class FormComponent implements OnInit {
   constructor(
     private _diaryService: DiaryService,
     private _errorService: ErrorService,
+    private _loadingService: LoadingService,
     private fb: FormBuilder,
     private route: ActivatedRoute,
     private router: Router) {
@@ -51,6 +53,7 @@ export class FormComponent implements OnInit {
    */
   private async loadEntry(id: string): Promise<void> {
     try {
+      this._loadingService.show();
       const entry = await this._diaryService.getEntry(id);
       if (entry) {
         this.currentEntry = entry;
@@ -64,65 +67,110 @@ export class FormComponent implements OnInit {
     } catch (error) {
       console.error(error);
       this._errorService.setError(error);
+    } finally {
+      this._loadingService.hide();
     }
   }
 
   /**
-   * Creates or updates an entry in the database.
-   * If there are images, they are uploaded first.
-   * After that, the entry is created or updated.
-   * If the entry is updated, the images are merged with the existing ones.
-   * Finally, the user is redirected to the details page.
+   * Creates or updates a diary entry.
+   * @returns true if the form is valid, false otherwise
    */
   public async onSubmit(): Promise<void> {
-    if (this.entryForm.valid) {
-      const entryData: any = {
-        title: this.entryForm.value.title,
-        date: this.entryForm.value.date,
-        text: this.entryForm.value.text,
-        images: this.currentEntry?.images || []
-      };
+    if (!this.entryForm.valid) return;
 
-      // update or create the entry
-      let entryId: string;
-      if (this.id) {
-        await this._diaryService.updateEntry(this.id, entryData);
-        entryId = this.id;
-      } else {
-        entryId = await this._diaryService.createEntry(entryData);
-        this.entryForm.reset();
-      }
+    let entryId = '';
+    const entryData: any = this.getEntryData();
 
-      // upload the images if there are any
-      if (this.selectedFiles && this.selectedFiles.length > 0 && entryId !== '') {
-        try {
-          const imageUploadPromises = Array.from(this.selectedFiles).map(file => this._diaryService.uploadImage(file));
-          const imageUrls = await Promise.all(imageUploadPromises);
+    try {
+      this._loadingService.show();
+      entryId = await this.createOrUpdateEntry(entryData);
+    } catch (error) {
+      console.error(error);
+      this._errorService.setError(error);
+      return;
+    } finally {
+      this._loadingService.hide();
+    }
 
-          // merge the existing images with the new ones
-          entryData.images = [...entryData.images, ...imageUrls];
+    if (!this.selectedFiles || !this.selectedFiles.length) {
+      this.finalizeSubmission(entryId);
+      return;
+    }
 
-          // update the entry with the new images
-          await this._diaryService.updateEntry(entryId, entryData);
-        } catch (error) {
-          console.error('Fehler beim Hochladen der Bilder', error);
-          this._errorService.setError(error);
-
-          // delete the entry or reset it to its previous state
-          if (this.id && this.currentEntry) {
-            await this._diaryService.updateEntry(this.id, this.currentEntry);
-          } else {
-            await this._diaryService.deleteEntryAndImages(entryId);
-          }
-
-          return;
-        }
-      }
-
-      this.router.navigate(['/entries', entryId]);
+    try {
+      this._loadingService.show();
+      await this.uploadImagesAndSaveEntry(entryId, entryData);
+    } catch (error) {
+      await this.handleImageUploadError(error, entryId);
+    } finally {
+      this.finalizeSubmission(entryId);
+      this._loadingService.hide();
     }
   }
 
+  /**
+   * Gets the data from the form and returns it as an object.
+   * @returns An object containing the data from the form.
+   */
+  private getEntryData(): any {
+    return {
+      title: this.entryForm.value.title,
+      date: this.entryForm.value.date,
+      text: this.entryForm.value.text,
+      images: this.currentEntry?.images || []
+    };
+  }
+
+  /**
+   * Creates or updates a diary entry.
+   * @param entryData
+   * @returns The ID of the created or updated entry.
+   */
+  private async createOrUpdateEntry(entryData: any): Promise<string> {
+    if (this.id) {
+      await this._diaryService.updateEntry(this.id, entryData);
+      return this.id;
+    } else {
+      this.entryForm.reset();
+      return await this._diaryService.createEntry(entryData);
+    }
+  }
+
+  /**
+   * Uploads the selected images and saves the entry.
+   * @param entryId
+   * @param entryData
+   */
+  private async uploadImagesAndSaveEntry(entryId: string, entryData: any): Promise<void> {
+    const imageUploadPromises = this.selectedFiles ? Array.from(this.selectedFiles).map(file => this._diaryService.uploadImage(file)) : [];
+    const imageUrls = await Promise.all(imageUploadPromises);
+    entryData.images = [...entryData.images, ...imageUrls];
+    await this._diaryService.updateEntry(entryId, entryData);
+  }
+
+  /**
+   * Handles errors that occur during image upload.
+   * @param error
+   * @param entryId
+   */
+  private async handleImageUploadError(error: any, entryId: string): Promise<void> {
+    console.error('Fehler beim Hochladen der Bilder', error);
+    this._errorService.setError(error);
+
+    if (!this.id) {
+      await this._diaryService.deleteEntryAndImages(entryId);
+    }
+  }
+
+  /**
+   * Resets the form and navigates to the details page of the created or updated entry.
+   * @param entryId
+   */
+  private finalizeSubmission(entryId: string): void {
+    this.entryForm.reset();
+    this.router.navigate(['/entries', entryId]);
+  }
 
   /**
    * Gets called when the user selects files in the file input.
@@ -164,6 +212,8 @@ export class FormComponent implements OnInit {
         if (this.currentEntry) {
           this.currentEntry.images.splice(index, 0, removedImage);
         }
+      } finally {
+        this._loadingService.hide();
       }
     }
   }
