@@ -10,8 +10,8 @@ import { ErrorService } from 'src/app/services/error.service';
   styleUrls: ['./calendar.component.scss']
 })
 export class CalendarComponent implements OnInit {
-  selectedYear = 2023;
-  years = [2022, 2021, 2020];
+  public selectedYear = 2023;
+  public years = [2024, 2023, 2022];
 
 
   /**
@@ -26,19 +26,20 @@ export class CalendarComponent implements OnInit {
   ) { }
 
   async ngOnInit() {
-    await this.loadEntries();
+    await this.loadEntries(this.selectedYear);
   }
 
-  selectYear(year: number): void {
+  public async selectYear(year: number): Promise<void> {
     this.selectedYear = year;
+    await this.loadEntries(this.selectedYear);
   }
 
   /**
    * loads the entries from the database and groups them by month
    */
-  private async loadEntries() {
+  private async loadEntries(year: number) {
     try {
-      const entries = await this._diaryService.getEntries();
+      const entries = await this._diaryService.getEntries(year);
       this.entriesGroupedByMonth = this.groupEntriesByMonth(entries);
     } catch (error: Error | any) {
       this._errorService.setError(error);

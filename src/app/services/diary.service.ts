@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Database, ref as dbRef, get, push, onValue, query, update, remove } from '@angular/fire/database';
+import { Database, ref as dbRef, get, push, onValue, query, update, remove, endAt, orderByChild, startAt } from '@angular/fire/database';
 import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject } from 'firebase/storage';
 import { DiaryEntry } from '../models/DiaryEntry';
 import { AuthService } from './auth.service';
@@ -41,10 +41,13 @@ export class DiaryService {
    * loads all entries from the database
    * @returns an array of all entries
    */
-  public async getEntries(): Promise<DiaryEntry[]> {
+  public async getEntries(year: number): Promise<DiaryEntry[]> {
     const entriesRef = dbRef(this.db, '/entries');
+    const startAtDate = new Date(year, 0, 1).toISOString();
+    const endAtDate = new Date(year + 1, 0, 1).toISOString();
+
     return new Promise((resolve, reject) => {
-      onValue(query(entriesRef), snapshot => {
+      onValue(query(entriesRef, orderByChild('date'), startAt(startAtDate), endAt(endAtDate)), snapshot => {
         const entries: DiaryEntry[] = [];
         snapshot.forEach(childSnapshot => {
           const entry = childSnapshot.val() as DiaryEntry;
@@ -55,10 +58,9 @@ export class DiaryService {
           return false;
         });
         resolve(entries);
-      }
-        , (error) => {
-          reject(error);
-        });
+      }, (error) => {
+        reject(error);
+      });
     });
   }
 
