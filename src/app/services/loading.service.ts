@@ -6,14 +6,5 @@ import { BehaviorSubject } from 'rxjs/internal/BehaviorSubject';
 })
 export class LoadingService {
 
-  private loadingSubject = new BehaviorSubject<boolean>(false);
-  public loading$ = this.loadingSubject.asObservable();
-
-  show() {
-    this.loadingSubject.next(true);
-  }
-
-  hide() {
-    this.loadingSubject.next(false);
-  }
+  public loading$ = new BehaviorSubject<boolean>(false);
 }

@@ -32,7 +32,7 @@ export class LoginComponent {
   public async onSubmit(): Promise<void> {
     if (this.user.email && this.user.password) {
       try {
-        this._loadingService.show();
+        this._loadingService.loading$.next(true);
         const logInData = await this.authService.login(this.user.email, this.user.password);
         if (logInData && logInData.name !== "" && logInData.uID !== "") {
           this.router.navigate(['calendar']);
@@ -43,7 +43,7 @@ export class LoginComponent {
         console.error(error);
         this._errorService.setError(error);
       } finally {
-        this._loadingService.hide();
+        this._loadingService.loading$.next(false);
       }
     }
   }

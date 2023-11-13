@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
@@ -31,8 +31,7 @@ export class CalendarComponent implements OnInit {
     private _diaryService: DiaryService,
     private _errorService: ErrorService,
     private _loadingService: LoadingService,
-    private router: Router
-  ) { }
+    private router: Router) { }
 
   async ngOnInit() {
     await this.loadEntries(this.selectedYear);
@@ -48,14 +47,14 @@ export class CalendarComponent implements OnInit {
    */
   private async loadEntries(year: number) {
     try {
-      this._loadingService.show();
+      this._loadingService.loading$.next(true);
       const entries = await this._diaryService.getEntries(year);
       this.entriesGroupedByMonth = this.groupEntriesByMonth(entries);
     } catch (error: Error | any) {
       this._errorService.setError(error);
       console.error(error);
     } finally {
-      this._loadingService.hide();
+      this._loadingService.loading$.next(false);
     }
   }
 

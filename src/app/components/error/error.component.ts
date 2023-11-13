@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ErrorService } from 'src/app/services/error.service';
 
 @Component({
@@ -7,12 +7,11 @@ import { ErrorService } from 'src/app/services/error.service';
   styleUrls: ['./error.component.scss']
 })
 export class ErrorComponent {
-  error: any;
+  @Input() error: any;
+
+
 
   constructor(private _errorService: ErrorService) {
-    this._errorService.error$.subscribe(error => {
-      this.error = error;
-    });
   }
 
   /**

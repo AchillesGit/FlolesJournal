@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { LoadingService } from 'src/app/services/loading.service';
 
 @Component({
   selector: 'app-loading',
@@ -7,7 +6,5 @@ import { LoadingService } from 'src/app/services/loading.service';
   styleUrls: ['./loading.component.scss']
 })
 export class LoadingComponent {
-  isLoading$ = this.loadingService.loading$;
-
-  constructor(private loadingService: LoadingService) { }
+  constructor() { }
 }

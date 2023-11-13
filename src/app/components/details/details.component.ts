@@ -31,14 +31,14 @@ export class DetailsComponent {
     const entryId = this.route.snapshot.paramMap.get('id');
     if (entryId) {
       try {
-        this._loadingService.show();
+        this._loadingService.loading$.next(true);
         const entry = await this._diaryService.getEntry(entryId);
         this.entry = entry || {} as DiaryEntry;
       } catch (error) {
         console.error(error);
         this._errorService.setError(error);
       } finally {
-        this._loadingService.hide();
+        this._loadingService.loading$.next(false);
       }
     }
   }
@@ -95,14 +95,14 @@ export class DetailsComponent {
   public async deleteEntry(): Promise<void> {
     if (confirm('Are you sure you want to delete this entry?') && this.entry.id) {
       try {
-        this._loadingService.show();
+        this._loadingService.loading$.next(true);
         await this._diaryService.deleteEntryAndImages(this.entry.id);
         this.router.navigate(['/calendar']);
       } catch (error) {
         console.error(error);
         this._errorService.setError(error);
       } finally {
-        this._loadingService.hide();
+        this._loadingService.loading$.next(false);
       }
     }
   }

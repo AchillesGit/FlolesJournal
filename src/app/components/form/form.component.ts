@@ -53,7 +53,7 @@ export class FormComponent implements OnInit {
    */
   private async loadEntry(id: string): Promise<void> {
     try {
-      this._loadingService.show();
+      this._loadingService.loading$.next(true);
       const entry = await this._diaryService.getEntry(id);
       if (entry) {
         this.currentEntry = entry;
@@ -68,7 +68,7 @@ export class FormComponent implements OnInit {
       console.error(error);
       this._errorService.setError(error);
     } finally {
-      this._loadingService.hide();
+      this._loadingService.loading$.next(false);
     }
   }
 
@@ -83,14 +83,14 @@ export class FormComponent implements OnInit {
     const entryData: any = this.getEntryData();
 
     try {
-      this._loadingService.show();
+      this._loadingService.loading$.next(true);
       entryId = await this.createOrUpdateEntry(entryData);
     } catch (error) {
       console.error(error);
       this._errorService.setError(error);
       return;
     } finally {
-      this._loadingService.hide();
+      this._loadingService.loading$.next(false);
     }
 
     if (!this.selectedFiles || !this.selectedFiles.length) {
@@ -99,13 +99,13 @@ export class FormComponent implements OnInit {
     }
 
     try {
-      this._loadingService.show();
+      this._loadingService.loading$.next(true);
       await this.uploadImagesAndSaveEntry(entryId, entryData);
     } catch (error) {
       await this.handleImageUploadError(error, entryId);
     } finally {
       this.finalizeSubmission(entryId);
-      this._loadingService.hide();
+      this._loadingService.loading$.next(false);
     }
   }
 
@@ -214,7 +214,7 @@ export class FormComponent implements OnInit {
           this.currentEntry.images.splice(index, 0, removedImage);
         }
       } finally {
-        this._loadingService.hide();
+        this._loadingService.loading$.next(false);
       }
     }
   }
