@@ -13,9 +13,10 @@ export class DiaryService {
    * creates a new entry in the database
    * @param entry
    */
-  public async createEntry(entry: DiaryEntry) {
+  public async createEntry(entry: DiaryEntry): Promise<string> {
     const entriesRef = dbRef(this.db, '/entries');
-    await push(entriesRef, entry);
+    const newEntryRef = await push(entriesRef, entry);
+    return newEntryRef.key || "";
   }
 
   /**

@@ -74,47 +74,52 @@ export class FormComponent implements OnInit {
    * If the entry is updated, the images are merged with the existing ones.
    * Finally, the user is redirected to the details page.
    */
-  public onSubmit(): void {
+  public async onSubmit(): Promise<void> {
     if (this.entryForm.valid) {
-      // upload the images if there are any
-      let imageUploadPromises: Promise<string>[] = [];
-      try {
-        imageUploadPromises = this.selectedFiles ?
-          Array.from(this.selectedFiles).map(file => this._diaryService.uploadImage(file)) :
-          [];
-      } catch (error) {
-        console.error('Fehler beim Hochladen der Bilder', error);
-        this._errorService.setError(error);
-        return;
+      const entryData: any = {
+        title: this.entryForm.value.title,
+        date: this.entryForm.value.date,
+        text: this.entryForm.value.text,
+        images: this.currentEntry?.images || []
+      };
+
+      // update or create the entry
+      let entryId: string;
+      if (this.id) {
+        await this._diaryService.updateEntry(this.id, entryData);
+        entryId = this.id;
+      } else {
+        entryId = await this._diaryService.createEntry(entryData);
+        this.entryForm.reset();
       }
 
-      Promise.all(imageUploadPromises).then(async (imageUrls) => {
-        const entryData: any = {
-          title: this.entryForm.value.title,
-          date: this.entryForm.value.date,
-          text: this.entryForm.value.text,
-          images: imageUrls
-        };
+      // upload the images if there are any
+      if (this.selectedFiles && this.selectedFiles.length > 0 && entryId !== '') {
+        try {
+          const imageUploadPromises = Array.from(this.selectedFiles).map(file => this._diaryService.uploadImage(file));
+          const imageUrls = await Promise.all(imageUploadPromises);
 
-        // merge the existing images with the new ones
-        if (this.currentEntry?.images) {
-          entryData.images = [...this.currentEntry.images, ...entryData.images];
-        }
+          // merge the existing images with the new ones
+          entryData.images = [...entryData.images, ...imageUrls];
 
-        // update or create the entry
-        if (this.id) {
-          await this._diaryService.updateEntry(this.id, entryData);
-          this.router.navigate(['/entries', this.id]);
-        } else {
-          await this._diaryService.createEntry(entryData)
-          this.entryForm.reset();
-          this.selectedFiles = undefined;
-          this.router.navigate(['/calendar']);
+          // update the entry with the new images
+          await this._diaryService.updateEntry(entryId, entryData);
+        } catch (error) {
+          console.error('Fehler beim Hochladen der Bilder', error);
+          this._errorService.setError(error);
+
+          // delete the entry or reset it to its previous state
+          if (this.id && this.currentEntry) {
+            await this._diaryService.updateEntry(this.id, this.currentEntry);
+          } else {
+            await this._diaryService.deleteEntryAndImages(entryId);
+          }
+
+          return;
         }
-      }).catch(error => {
-        console.error('Fehler beim Hochladen der Bilder', error);
-        this._errorService.setError(error);
-      });
+      }
+
+      this.router.navigate(['/entries', entryId]);
     }
   }
 
