@@ -143,9 +143,10 @@ export class FormComponent implements OnInit {
    * @param entryData
    */
   private async uploadImagesAndSaveEntry(entryId: string, entryData: any): Promise<void> {
-    const imageUploadPromises = this.selectedFiles ? Array.from(this.selectedFiles).map(file => this._diaryService.uploadImage(file)) : [];
-    const imageUrls = await Promise.all(imageUploadPromises);
-    entryData.images = [...entryData.images, ...imageUrls];
+    for (const file of this.selectedFilesArray) {
+      const imageUrl = await this._diaryService.uploadImage(file);
+      entryData.images.push(imageUrl);
+    }
     await this._diaryService.updateEntry(entryId, entryData);
   }
 

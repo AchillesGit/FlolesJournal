@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Database, ref as dbRef, get, push, onValue, query, update, remove, endAt, orderByChild, startAt } from '@angular/fire/database';
-import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject, uploadBytesResumable } from 'firebase/storage';
 import { DiaryEntry } from '../models/DiaryEntry';
 import { AuthService } from './auth.service';
 import { uIds } from '../models/UserNameMapping';
@@ -35,10 +35,34 @@ export class DiaryService {
    * @returns the URL of the uploaded image
    */
   public async uploadImage(imageFile: File): Promise<string> {
-    const storage = getStorage();
-    const imagesRef = ref(storage, 'images/' + imageFile.name);
-    const snapshot = await uploadBytes(imagesRef, imageFile);
-    return await getDownloadURL(snapshot.ref);
+    return new Promise((resolve, reject) => {
+      const storage = getStorage();
+      const imagesRef = ref(storage, 'images/' + imageFile.name);
+      const uploadTask = uploadBytesResumable(imagesRef, imageFile);
+
+      // Abbrechen des Uploads nach 5 Sekunden
+      const timeoutId = setTimeout(() => {
+        uploadTask.cancel();
+        reject(new Error('Der Upload hat zu lange gedauert und wurde abgebrochen.'));
+      }, 5000);
+
+      uploadTask.on(
+        'state_changed',
+        (snapshot) => {
+          // Upload wird bearbeitet
+        },
+        (error) => {
+          // Fehler beim Upload
+          clearTimeout(timeoutId);
+          reject(error);
+        },
+        () => {
+          // Upload erfolgreich beendet
+          clearTimeout(timeoutId);
+          getDownloadURL(uploadTask.snapshot.ref).then(resolve, reject);
+        }
+      );
+    });
   }
 
   /**
