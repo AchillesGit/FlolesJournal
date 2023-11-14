@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Database, ref as dbRef, get, push, onValue, query, update, remove, endAt, orderByChild, startAt } from '@angular/fire/database';
-import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject, uploadBytesResumable } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject, uploadBytesResumable, UploadTask } from 'firebase/storage';
 import { DiaryEntry } from '../models/DiaryEntry';
 import { AuthService } from './auth.service';
 import { uIds } from '../models/UserNameMapping';
@@ -26,17 +26,12 @@ export class DiaryService {
   }
 
   /**
-   * uploads an image to the Firebase Storage and returns the URL
-   * @param imageFile
-   * @returns the URL of the uploaded image
+   * uploads a file to the storage
+   * @param uploadTask the upload task
+   * @returns
    */
-  public async uploadImage(imageFile: File): Promise<string> {
+  private handleUploadState(uploadTask: UploadTask): Promise<string> {
     return new Promise((resolve, reject) => {
-      const storage = getStorage();
-      const imagesRef = ref(storage, 'images/' + imageFile.name);
-      const uploadTask = uploadBytesResumable(imagesRef, imageFile);
-
-      // Abbrechen des Uploads nach 5 Sekunden
       const timeoutId = setTimeout(() => {
         uploadTask.cancel();
         reject(new Error('Der Upload hat zu lange gedauert und wurde abgebrochen.'));
@@ -44,21 +39,31 @@ export class DiaryService {
 
       uploadTask.on(
         'state_changed',
-        (snapshot) => {
+        () => {
           // Upload wird bearbeitet
         },
         (error) => {
-          // Fehler beim Upload
           clearTimeout(timeoutId);
           reject(error);
         },
         () => {
-          // Upload erfolgreich beendet
           clearTimeout(timeoutId);
           getDownloadURL(uploadTask.snapshot.ref).then(resolve, reject);
         }
       );
     });
+  }
+
+  /**
+   * uploads an image to the storage
+   * @param imageFile the image file to upload
+   * @returns the URL of the uploaded image
+   */
+  public async uploadImage(imageFile: File): Promise<string> {
+    const storage = getStorage();
+    const imagesRef = ref(storage, 'images/' + imageFile.name);
+    const uploadTask = uploadBytesResumable(imagesRef, imageFile);
+    return this.handleUploadState(uploadTask);
   }
 
   /**
@@ -161,27 +166,22 @@ export class DiaryService {
    */
   public async deleteEntryAndImages(entryId: string): Promise<void> {
     const entryRef = dbRef(this.db, `/entries/${entryId}`);
-
-    // get the entry from the database
     const snapshot = await get(entryRef);
+
     if (snapshot.exists()) {
       const entry = snapshot.val() as DiaryEntry;
+      const deletePromises = [];
 
       if (entry.images) {
-        // delete all images from the storage
         for (const imageUrl of entry.images) {
-          // extract the image path from the URL
           const imagePath = new URL(imageUrl).pathname.split('%2F').slice(1).join('/');
-
-          // create a reference to the image in the storage
           const imageRef = ref(getStorage(), `images/${imagePath}`);
-
-          // delete the image from the storage
-          await deleteObject(imageRef);
+          deletePromises.push(deleteObject(imageRef));
         }
       }
 
-      // delete the entry from the database
+      // Deletes all images parallelly
+      await Promise.all(deletePromises);
       await remove(entryRef);
     }
   }
