@@ -2,7 +2,8 @@
   <i class="fa-solid fa-angle-left fs-5"></i>
 </button>
 
-<div *ngIf="entry.images && entry.images.length" id="entryCarousel" class="carousel slide" data-bs-ride="carousel">
+<div *ngIf="entry.images && entry.images.length" id="entryCarousel" class="carousel slide" data-bs-ride="carousel"
+  [style.background]="'#B0BEC5'">
   <div class="carousel-indicators">
     <button *ngFor="let image of entry.images; let i = index" type="button" data-bs-target="#entryCarousel"
       [attr.data-bs-slide-to]="i" [class.active]="i === 0" aria-current="true"></button>
