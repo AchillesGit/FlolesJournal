@@ -133,10 +133,10 @@ export class DiaryService {
     const storage = getStorage();
 
     // extract the image path from the URL
-    const imagePath = new URL(imageUrl).pathname.split('%2F').slice(1).join('/');
+    const imagePath = decodeURIComponent(new URL(imageUrl).pathname.split('/o/')[1]);
 
     // create a reference to the image in the storage
-    const imageRef = ref(storage, `images/${imagePath}`);
+    const imageRef = ref(storage, imagePath);
 
     // delete the image from the storage
     await deleteObject(imageRef);
