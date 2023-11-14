@@ -28,8 +28,10 @@
     <div class="row px-2 mt-3">
       <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]; index as i">
         <div class="mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
-          <img *ngIf="entry.images[0]" [src]="entry.images[0]" alt="Eintragsbild" class="img-fluid rounded-4 shadow"
-            style="max-width: 100px; max-height: 100px; object-fit: cover;">
+          <div style="width: 100px;" class="d-flex justify-content-center">
+            <img *ngIf="entry.images[0]" [src]="entry.images[0]" alt="Eintragsbild" class="img-fluid rounded-4 shadow"
+              style="max-width: 100px; max-height: 100px; object-fit: cover;">
+          </div>
           <div class="ms-3 d-flex flex-column justify-content-end" style="flex-grow: 1;">
             <h5 class="card-title">{{ entry.title }}</h5>
             <p class="mt-2 mb-0">
