@@ -4,23 +4,16 @@ import { DiaryEntry } from 'src/app/models/DiaryEntry';
 import { DiaryService } from 'src/app/services/diary.service';
 import { ErrorService } from 'src/app/services/error.service';
 import { LoadingService } from 'src/app/services/loading.service';
+import { YearViewService } from 'src/app/services/year-view.service';
 
 @Component({
   selector: 'app-calendar',
   templateUrl: './calendar.component.html',
-  styleUrls: ['./calendar.component.scss']
+  styleUrls: ['./calendar.component.scss'],
 })
 export class CalendarComponent implements OnInit {
-  public selectedYear = new Date().getFullYear();
-
-  private startYear = 2023;
-
-  /**
-   * contains all years from the start year to the selected year
-   */
-  public years =
-    new Array(this.selectedYear - this.startYear + 1).fill(0).map((_, i) => this.startYear + i).reverse();
-
+  public years: number[] = this._yearViewService.years;
+  public selectedYear!: number;
 
   /**
    * contains the entries grouped by month
@@ -31,14 +24,20 @@ export class CalendarComponent implements OnInit {
     private _diaryService: DiaryService,
     private _errorService: ErrorService,
     private _loadingService: LoadingService,
-    private router: Router) { }
+    private _yearViewService: YearViewService,
+    private router: Router
+  ) {
+    this._yearViewService.selectedYear$.subscribe((year) => {
+      this.selectedYear = year;
+    });
+  }
 
   async ngOnInit() {
     await this.loadEntries(this.selectedYear);
   }
 
   public async selectYear(year: number): Promise<void> {
-    this.selectedYear = year;
+    this._yearViewService.setSelectedYear(year);
     await this.loadEntries(this.selectedYear);
   }
 
@@ -59,8 +58,8 @@ export class CalendarComponent implements OnInit {
   }
 
   /**
-  * @returns an array of all months in which entries exist
-  */
+   * @returns an array of all months in which entries exist
+   */
   public getMonths(): string[] {
     return Object.keys(this.entriesGroupedByMonth);
   }
@@ -71,7 +70,9 @@ export class CalendarComponent implements OnInit {
    * @returns
    * @example 'YYYY-MM': [entry1, entry2, entry3]
    */
-  private groupEntriesByMonth(entries: DiaryEntry[]): { [key: string]: DiaryEntry[] } {
+  private groupEntriesByMonth(entries: DiaryEntry[]): {
+    [key: string]: DiaryEntry[];
+  } {
     // sort entries by date reverse
     entries.sort((a, b) => b.date.getTime() - a.date.getTime());
 
@@ -100,7 +101,7 @@ export class CalendarComponent implements OnInit {
    * opens the details page for the given entry
    * @param entryId
    */
-  public openDetails(entryId: string = "") {
+  public openDetails(entryId: string = '') {
     this.router.navigate(['/entries', entryId]);
   }
 
@@ -118,7 +119,10 @@ export class CalendarComponent implements OnInit {
    */
   public getMonthName(month: string): string {
     const monthNumber = month.split('-')[1];
-    const monthName = new Date(2000, Number(monthNumber) - 1, 1).toLocaleString('de-DE', { month: 'long' });
+    const monthName = new Date(2000, Number(monthNumber) - 1, 1).toLocaleString(
+      'de-DE',
+      { month: 'long' }
+    );
     return monthName;
   }
 }

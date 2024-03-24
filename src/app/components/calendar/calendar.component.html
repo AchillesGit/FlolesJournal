@@ -1,20 +1,33 @@
 <nav class="navbar navbar-expand-lg shadow-sm py-1 fixed-top">
   <div class="container-fluid justify-content-between">
     <div class="py-1">
-      <img class="logo" src="assets/icons/Logo.png" alt="Logo">
+      <img class="logo" src="assets/icons/Logo.png" alt="Logo" />
     </div>
 
     <div class="navbar-caption">
-      {{selectedYear}}
+      {{ selectedYear }}
     </div>
 
     <div class="dropdown">
-      <button class="btn py-0" type="button" id="dropdownYearButton" data-bs-toggle="dropdown" aria-expanded="false"
-        style="background-color: transparent; border: none; color: black; box-shadow: none;">
+      <button
+        class="btn py-0"
+        type="button"
+        id="dropdownYearButton"
+        data-bs-toggle="dropdown"
+        aria-expanded="false"
+        style="
+          background-color: transparent;
+          border: none;
+          color: black;
+          box-shadow: none;
+        "
+      >
         <i class="fa-solid fa-bars navbar-icon"></i>
       </button>
       <ul class="dropdown-menu" aria-labelledby="dropdownYearButton">
-        <li *ngFor="let year of years"><a class="dropdown-item" (click)="selectYear(year)">{{ year }}</a></li>
+        <li *ngFor="let year of years">
+          <a class="dropdown-item" (click)="selectYear(year)">{{ year }}</a>
+        </li>
       </ul>
     </div>
   </div>
@@ -23,28 +36,50 @@
 <div class="content mt-5">
   <div *ngFor="let month of getMonths()">
     <div class="month d-flex align-items-center justify-content-center mt-2">
-      {{getMonthName(month)}}
+      {{ getMonthName(month) }}
     </div>
     <div class="row px-2 mt-3">
-      <div class="col-12 col-sm-6 col-md-4" *ngFor="let entry of entriesGroupedByMonth[month]; index as i">
+      <div
+        class="col-12 col-sm-6 col-md-4"
+        *ngFor="let entry of entriesGroupedByMonth[month]; index as i"
+      >
         <div class="mb-3 d-flex flex-row" (click)="openDetails(entry.id)">
-          <div style="width: 100px;" class="d-flex justify-content-center">
-            <img *ngIf="entry.images[0]" [src]="entry.images[0]" alt="Eintragsbild" class="img-fluid rounded-4 shadow"
-              style="max-width: 100px; max-height: 100px; object-fit: cover;">
+          <div class="me-3">
+            <img
+              *ngIf="entry.images[0]"
+              [src]="entry.images[0]"
+              alt="Eintragsbild"
+              class="img-fluid rounded-4 shadow"
+              style="
+                width: 100px;
+                height: 100px;
+                object-fit: cover;
+                max-width: 100px;
+                max-height: 100px;
+              "
+            />
           </div>
-          <div class="ms-3 d-flex flex-column justify-content-end" style="flex-grow: 1;">
+          <div class="d-flex flex-column justify-content-end">
             <h5 class="card-title">{{ entry.title }}</h5>
             <p class="mt-2 mb-0">
-              <i class="fa-regular fa-calendar-days me-2"></i> {{ entry.date | date: 'dd.MM.yyyy' }}
+              <i class="fa-regular fa-calendar-days me-2"></i>
+              {{ entry.date | date : "dd.MM.yyyy" }}
             </p>
           </div>
         </div>
-        <hr *ngIf="i !== entriesGroupedByMonth[month].length - 1" class="w-75 mx-auto text-secondary">
+        <hr
+          *ngIf="i !== entriesGroupedByMonth[month].length - 1"
+          class="w-75 mx-auto text-secondary"
+        />
       </div>
     </div>
   </div>
 </div>
 
-<button id="new-entry-button" class="btn btn-primary rounded-circle position-fixed shadow" (click)="newEntry()">
+<button
+  id="new-entry-button"
+  class="btn btn-primary rounded-circle position-fixed shadow"
+  (click)="newEntry()"
+>
   <i class="fas fa-plus"></i>
 </button>

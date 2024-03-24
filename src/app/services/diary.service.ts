@@ -1,17 +1,35 @@
 import { Injectable } from '@angular/core';
-import { Database, ref as dbRef, get, push, onValue, query, update, remove, endAt, orderByChild, startAt } from '@angular/fire/database';
-import { ref, uploadBytes, getDownloadURL, getStorage, deleteObject, uploadBytesResumable, UploadTask } from 'firebase/storage';
+import {
+  Database,
+  ref as dbRef,
+  get,
+  push,
+  onValue,
+  query,
+  update,
+  remove,
+  endAt,
+  orderByChild,
+  startAt,
+} from '@angular/fire/database';
+import {
+  ref,
+  uploadBytes,
+  getDownloadURL,
+  getStorage,
+  deleteObject,
+  uploadBytesResumable,
+  UploadTask,
+} from 'firebase/storage';
 import { DiaryEntry } from '../models/DiaryEntry';
 import { AuthService } from './auth.service';
 import { uIds } from '../models/UserNameMapping';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class DiaryService {
-  constructor(
-    private db: Database,
-    private _authService: AuthService) { }
+  constructor(private db: Database, private _authService: AuthService) {}
 
   /**
    * creates a new entry in the database
@@ -22,7 +40,7 @@ export class DiaryService {
     entry.modifiedBy = this._authService.user.uID;
     const entriesRef = dbRef(this.db, '/entries');
     const newEntryRef = await push(entriesRef, entry);
-    return newEntryRef.key || "";
+    return newEntryRef.key || '';
   }
 
   /**
@@ -34,8 +52,10 @@ export class DiaryService {
     return new Promise((resolve, reject) => {
       const timeoutId = setTimeout(() => {
         uploadTask.cancel();
-        reject(new Error('Der Upload hat zu lange gedauert und wurde abgebrochen.'));
-      }, 5000);
+        reject(
+          new Error('Der Upload hat zu lange gedauert und wurde abgebrochen.')
+        );
+      }, 30000);
 
       uploadTask.on(
         'state_changed',
@@ -77,20 +97,29 @@ export class DiaryService {
     const endAtDate = new Date(year + 1, 0, 1).toISOString();
 
     return new Promise((resolve, reject) => {
-      onValue(query(entriesRef, orderByChild('date'), startAt(startAtDate), endAt(endAtDate)), snapshot => {
-        const entries: DiaryEntry[] = [];
-        snapshot.forEach(childSnapshot => {
-          const entry = childSnapshot.val() as DiaryEntry;
-          entry.id = childSnapshot.key;
-          entry.images = entry.images ? entry.images : [];
-          entry.date = new Date(entry.date);
-          entries.push(entry);
-          return false;
-        });
-        resolve(entries);
-      }, (error) => {
-        reject(error);
-      });
+      onValue(
+        query(
+          entriesRef,
+          orderByChild('date'),
+          startAt(startAtDate),
+          endAt(endAtDate)
+        ),
+        (snapshot) => {
+          const entries: DiaryEntry[] = [];
+          snapshot.forEach((childSnapshot) => {
+            const entry = childSnapshot.val() as DiaryEntry;
+            entry.id = childSnapshot.key;
+            entry.images = entry.images ? entry.images : [];
+            entry.date = new Date(entry.date);
+            entries.push(entry);
+            return false;
+          });
+          resolve(entries);
+        },
+        (error) => {
+          reject(error);
+        }
+      );
     });
   }
 
@@ -102,21 +131,23 @@ export class DiaryService {
   public async getEntry(id: string): Promise<DiaryEntry | null> {
     const entryRef = dbRef(this.db, `/entries/${id}`);
 
-    return get(entryRef).then((snapshot) => {
-      if (snapshot.exists()) {
-        const entry = snapshot.val() as DiaryEntry;
-        entry.id = snapshot.key || "";
-        entry.date = new Date(entry.date);
-        entry.modifiedBy = uIds[entry.modifiedBy as keyof typeof uIds || ""] || "";
-        return entry;
-      } else {
-        return null;
-      }
-    }).catch((error) => {
-      throw error;
-    });
+    return get(entryRef)
+      .then((snapshot) => {
+        if (snapshot.exists()) {
+          const entry = snapshot.val() as DiaryEntry;
+          entry.id = snapshot.key || '';
+          entry.date = new Date(entry.date);
+          entry.modifiedBy =
+            uIds[(entry.modifiedBy as keyof typeof uIds) || ''] || '';
+          return entry;
+        } else {
+          return null;
+        }
+      })
+      .catch((error) => {
+        throw error;
+      });
   }
-
 
   /**
    * updates an entry in the database
@@ -138,7 +169,9 @@ export class DiaryService {
     const storage = getStorage();
 
     // extract the image path from the URL
-    const imagePath = decodeURIComponent(new URL(imageUrl).pathname.split('/o/')[1]);
+    const imagePath = decodeURIComponent(
+      new URL(imageUrl).pathname.split('/o/')[1]
+    );
 
     // create a reference to the image in the storage
     const imageRef = ref(storage, imagePath);
@@ -174,7 +207,10 @@ export class DiaryService {
 
       if (entry.images) {
         for (const imageUrl of entry.images) {
-          const imagePath = new URL(imageUrl).pathname.split('%2F').slice(1).join('/');
+          const imagePath = new URL(imageUrl).pathname
+            .split('%2F')
+            .slice(1)
+            .join('/');
           const imageRef = ref(getStorage(), `images/${imagePath}`);
           deletePromises.push(deleteObject(imageRef));
         }
