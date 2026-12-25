@@ -19,7 +19,7 @@ Bei erfolgreichem endgültigem Import ist der Status `verified_without_images`. 
 
 ## 1. Bildverweise prüfen und Originale sichern
 
-Benötigt: Python 3 (für Komprimierung mit Pillow 13: Python 3.10 oder neuer). Im Ordner `floles-app` arbeiten. Beispielsweise einen privaten Ordner neben dem Repository anlegen und den heruntergeladenen Firebase-Export dort als `journal.json` ablegen. Die Beispiele setzen voraus, dass das Repository unter `~/FlolesJournal` und der private Ordner unter `~/floles-private` liegt; Pfade an den eigenen Rechner anpassen.
+Benötigt: Python 3 (für Komprimierung mit Pillow 13: Python 3.11 oder neuer). Im Ordner `floles-app` arbeiten. Beispielsweise einen privaten Ordner neben dem Repository anlegen und den heruntergeladenen Firebase-Export dort als `journal.json` ablegen. Die Beispiele setzen voraus, dass das Repository unter `~/FlolesJournal` und der private Ordner unter `~/floles-private` liegt; Pfade an den eigenen Rechner anpassen.
 
 macOS/Linux:
 
@@ -48,6 +48,11 @@ Ergebnis:
 Wenn die Konsole weiterhin nur Upgrade zeigt: zunächst den Bericht auswerten. Danach im richtigen Google-Cloud-Projekt den Bucket `floles-journal.appspot.com`, IAM-Zugriff, Billing-/Bucketstatus sowie verfügbare Soft-Delete-/Versionierungs-/Backupoptionen prüfen. Wiederherstellung hängt von tatsächlicher Aufbewahrung und Rechten ab. Ein kostenpflichtiges Upgrade wird hier weder ausgeführt noch als sichere Wiederherstellung behauptet. Keine Dateien oder alten Referenzen löschen.
 
 ## 2. Kopien komprimieren
+
+Unter Windows kann `scripts/Bilder-komprimieren.cmd` verwendet werden, zusammen mit `compress-images.py` und `image_batches.py` im selben Ordner. Das bereitgestellte ZIP enthält diese Dateien. Der Starter legt unter `%USERPROFILE%\floles-private\bild-tools` eine separate Python-Umgebung an, installiert das geprüfte Pillow 13 und liest das vorhandene Manifest aus `bilder`. Keine Administratorrechte erforderlich. Ergebnisse liegen unter `%USERPROFILE%\floles-private\komprimiert`.
+
+Mit `--pack` erstellt die Komprimierung bei fehlerfreiem Abschluss zusätzlich ZIP-Pakete bis jeweils 20 MiB im Unterordner `pakete`. Jedes Paket enthält portable Bildzuordnungen und Prüfsummen, jedoch keine Firebase-URLs oder Windows-Absolutpfade. `compression-report.json` nennt alle Pakete. Für die Weiterverarbeitung alle Pakete und diesen Bericht bereitstellen; die rund 555 MB Originalbilder bleiben separat lokal erhalten. Archivgröße, Dateiintegrität, Erhalt mehrfacher Referenzen und Erkennung nachträglich veränderter Dateien sind automatisiert geprüft.
+
 
 Erst nach separater Sicherung der Originale. Pillow in einer lokalen virtuellen Python-Umgebung installieren; geprüft mit der im Cloud-Rechner vorhandenen Version. Die Originale bleiben unverändert:
 
