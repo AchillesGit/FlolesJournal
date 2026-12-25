@@ -1,5 +1,12 @@
-const url = process.env.VITE_SUPABASE_URL,
-  key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+import { readFile } from "node:fs/promises";
+const config = JSON.parse(
+  await readFile(
+    new URL("../public-client-config.json", import.meta.url),
+    "utf8",
+  ),
+);
+const url = process.env.VITE_SUPABASE_URL || config.url,
+  key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || config.publishableKey;
 let validKey = key?.startsWith("sb_publishable_");
 if (key?.startsWith("eyJ")) {
   try {

@@ -121,5 +121,17 @@ class LocalImportTests(unittest.TestCase):
                 self.assertEqual(network.call_count, 2)
 
 
+class TargetFingerprintTests(unittest.TestCase):
+    def test_postgres_compatible_fingerprint_and_no_private_text_in_query(self):
+        builder = load('build-verification-sql')
+        values = ['Äpfel 🍎', 'Zeile 1\nZeile 2', None, 7, ['Salz', '1–2 TL']]
+        self.assertEqual(builder.fingerprint(values), 'bf2ffc3b673ef53b464c4e60ecab9e20cdef91487762c32b10a7d0f3db0d8f4b')
+        self.assertEqual(builder.timestamp('2026-01-01T13:00:00+01:00'), '2026-01-01T12:00:00.000000Z')
+        entry = dict(id='10000000-0000-4000-8000-000000000001',legacy_id='private-source',title='Private title',entry_date='2026-01-01',body='PRIVATE_DIARY_BODY_NOT_IN_SQL',modified_by=None,updated_at='2026-01-01T12:00:00Z')
+        sql = builder.build({'entries':[entry],'recipes':[],'photos':[]},{'images':[]})
+        self.assertNotIn(entry['body'],sql)
+        self.assertNotIn(entry['title'],sql)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -5,11 +5,16 @@ import { compressImage } from './images';
 import { collectPages } from './pagination';
 import { isPublicKey } from './public-config';
 import { isInvitationLink } from './auth-links';
+import publicClientConfig from '../public-client-config.json';
 // Capture the intent before the SDK consumes and removes the token fragment.
 export const incomingInvitation =
   typeof window !== 'undefined' && isInvitationLink(window.location.hash);
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const url =
+  (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
+  (import.meta.env.PROD ? publicClientConfig.url : undefined);
+const key =
+  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
+  (import.meta.env.PROD ? publicClientConfig.publishableKey : undefined);
 export const configured =
   !!url && !!key && !url.includes('YOUR_PROJECT') && isPublicKey(key);
 export const supabase = configured
