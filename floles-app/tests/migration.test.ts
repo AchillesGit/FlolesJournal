@@ -85,6 +85,11 @@ describe('migration fidelity', () => {
     expect(result.recipes[0].kcal).toBe(600);
     expect(result.recipes[0].steps).toEqual(r.steps);
     expect(result.recipes[0].created_at).toBe('2025-01-01T12:00:00.000Z');
+    const tableExport = normalizeRecipes({
+      recipes: [{ ...r, createdAt: '2025-01-01 12:00:00.000' }],
+    });
+    expect(tableExport.issues).toEqual([]);
+    expect(tableExport.recipes[0].created_at).toBe('2025-01-01T12:00:00.000Z');
   });
   it('rejects private export locations within the repository', () => {
     expect(() =>

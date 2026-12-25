@@ -127,11 +127,15 @@ export function normalizeRecipes(root) {
     const ref = "neon:" + r.id;
     // Prisma DateTime in this source is TIMESTAMP(3) without timezone, stored as
     // UTC. Keep the raw value in the export and make UTC explicit in the target.
-    const sourceDate =
-      typeof r.createdAt === "string" &&
-      /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?$/.test(r.createdAt)
-        ? r.createdAt + "Z"
+    const timestamp =
+      typeof r.createdAt === "string"
+        ? r.createdAt.replace(/^(\d{4}-\d\d-\d\d) /, "$1T")
         : r.createdAt;
+    const sourceDate =
+      typeof timestamp === "string" &&
+      /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?$/.test(timestamp)
+        ? timestamp + "Z"
+        : timestamp;
     const validCreatedAt =
       typeof sourceDate === "string" &&
       /T/.test(sourceDate) &&
