@@ -1,0 +1,78 @@
+# Lokale Bildprüfung und Datenübernahme für Floles
+
+Die Werkzeuge verändern die alten Firebase-/Neon-Daten nicht. Private Ausgaben und Originale gehören **außerhalb** des Git-Repositorys. Die Bildmanifeste enthalten tokenisierte URLs und dürfen nicht veröffentlicht werden. Der Cloud-Netzwerkblock belegt keine fehlenden Bilder.
+
+## 1. Bildverweise prüfen und Originale sichern
+
+Benötigt: Python 3 (für Komprimierung mit Pillow 13: Python 3.10 oder neuer). Im Ordner `floles-app` arbeiten. Beispielsweise einen privaten Ordner neben dem Repository anlegen und den heruntergeladenen Firebase-Export dort als `journal.json` ablegen. Die Beispiele setzen voraus, dass das Repository unter `~/FlolesJournal` und der private Ordner unter `~/floles-private` liegt; Pfade an den eigenen Rechner anpassen.
+
+macOS/Linux:
+
+```sh
+mkdir -p ~/floles-private
+python3 scripts/check-images.py ~/floles-private/journal.json ~/floles-private/bilder --download
+```
+
+Windows PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\floles-private"
+py scripts/check-images.py "$HOME\floles-private\journal.json" "$HOME\floles-private\bilder" --download
+```
+
+Zum kurzen Test `--limit 5` ergänzen. Ohne `--download` werden nur Antworten geprüft. Für die spätere Migration ist die vollständige Ausführung **mit** `--download` erforderlich. Derselbe Befehl setzt nach Abbruch fort; zuvor gesicherte Dateien werden anhand ihrer Prüfsumme geprüft und wiederverwendet. Originale werden unter ihrem URL-Hash gespeichert, damit Dateinamen nicht kollidieren.
+
+Ergebnis:
+
+- `image-report.json`: kompakter Statusbericht ohne Bild-URLs; diesen kannst du im Chat anhängen.
+- `image-manifest.json`: private Zuordnung aller Referenzen zu Originalen, Antworten und Prüfsummen.
+- `originals/`: unverändert heruntergeladene Originaldateien.
+
+`reachable` heißt abrufbar, aber noch nicht gesichert. `downloaded` heißt vollständig gesichert. `forbidden`/`unauthorized` sind Zugriffsprobleme; `network_error` bedeutet fehlende Verbindung. `not_found`/`gone` sind nicht erreichbare Objekte, aber für sich allein noch keine vollständige Erklärung, ob ein Bucket gesperrt, das Objekt gelöscht oder eine Referenz veraltet ist. `not_checked` ist ausdrücklich ungeprüft. Bei Netzwerkblock oder Anbieterbegrenzung stoppt das Werkzeug nach einer kleinen Gruppe statt alle Dateien irreführend als fehlend zu markieren.
+
+Wenn die Konsole weiterhin nur Upgrade zeigt: zunächst den Bericht auswerten. Danach im richtigen Google-Cloud-Projekt den Bucket `floles-journal.appspot.com`, IAM-Zugriff, Billing-/Bucketstatus sowie verfügbare Soft-Delete-/Versionierungs-/Backupoptionen prüfen. Wiederherstellung hängt von tatsächlicher Aufbewahrung und Rechten ab. Ein kostenpflichtiges Upgrade wird hier weder ausgeführt noch als sichere Wiederherstellung behauptet. Keine Dateien oder alten Referenzen löschen.
+
+## 2. Kopien komprimieren
+
+Erst nach separater Sicherung der Originale. Pillow in einer lokalen virtuellen Python-Umgebung installieren; geprüft mit der im Cloud-Rechner vorhandenen Version. Die Originale bleiben unverändert:
+
+```sh
+python3 -m venv ~/floles-private/venv
+~/floles-private/venv/bin/python -m pip install Pillow==13.0.0
+~/floles-private/venv/bin/python scripts/compress-images.py ~/floles-private/bilder/image-manifest.json ~/floles-private/komprimiert
+```
+
+Unter Windows entsprechend den Interpreter `venv\Scripts\python.exe` verwenden. Ausgabe: WebP-Dateien und `compressed-manifest.json`. Orientierung wird berücksichtigt, EXIF/GPS/Kamera-/XMP-Daten werden nicht übernommen, Transparenz bleibt erhalten. Keine Animation/HEIC/Video-Konvertierung. Maximal 1600 px und 350 KiB; bei Problemen wird ein Fehler protokolliert. Der gewünschte Bereich von etwa 150–350 KB ist keine Mindestgröße oder Qualitätsgarantie. Echte Bilder danach visuell vergleichen.
+
+## 3. Neon-Rezepte schreibgeschützt exportieren
+
+Zuerst das im Chat offengelegte Neon-Passwort rotieren und die neue `DATABASE_URL` in Vercel setzen. Den neuen Zugang **nicht in den Chat** kopieren. Node 24, `npm ci` und den rotierten Zugang nur lokal verwenden. Dieser interaktive Befehl fragt die URL verdeckt ab und gibt sie als Prozessumgebung weiter, ohne sie in eine Datei oder den Shell-Verlauf zu schreiben:
+
+macOS/Linux oder Windows mit Python (`python3` ggf. durch `py` ersetzen):
+
+```sh
+python3 -c "import getpass,os,subprocess; e=os.environ.copy(); e['NEON_DATABASE_URL']=getpass.getpass('Rotierte Neon-Verbindungs-URL: '); subprocess.run(['node','scripts/export-recipes.mjs',os.path.expanduser('~/floles-private/recipes.json')],env=e,check=True)"
+```
+
+Ausgabe: private `recipes.json` mit allen Recipe-/Ingredient-Feldern und eine Prüfsummendatei. Keine Wochenplandaten werden für Floles importiert. Das ist ein überprüfbarer Anwendungsdatenexport, kein vollständiger PostgreSQL-Dump. Für eine zusätzliche vollständige Quellsicherung den in Neon angebotenen `pg_dump`-Weg verwenden; Datenbankpasswort nur verdeckt eingeben oder über eine geschützte Passwortdatei bereitstellen, nicht im Befehl veröffentlichen.
+
+## 4. Benutzerzuordnung und Trockenlauf
+
+Jule benötigt ein App-Konto in **Authentication → Users** im Projekt Training, keinen Supabase-Entwickleraccount. Nach Anlage ihre tatsächliche Auth-UUID prüfen und als zweites Floles-Mitglied mit Anzeigename Jule aufnehmen. Dennis ist bereits Mitglied. Nicht global die Registrierung oder Training-Auth ändern.
+
+Die private `authors.json` hat die Form `{ "ALTE_FIREBASE_UID": "NEUE_SUPABASE_UUID" }`. Beide alten IDs stehen im gesicherten Export und in `src/app/models/UserNameMapping.ts` der alten App. „Flole 1 = Dennis, Flole 2 = Jule“ ist noch ausdrücklich zu bestätigen. Keine unbekannten Bearbeiter automatisch zuweisen.
+
+```sh
+node scripts/audit-export.mjs ~/floles-private/journal.json ~/floles-private/pruefung ~/floles-private/authors.json ~/floles-private/recipes.json
+node scripts/migrate.mjs ~/floles-private/pruefung/prepared.json ~/floles-private/komprimiert/compressed-manifest.json ~/floles-private/trockenlauf.json
+```
+
+**Node erweitert `~` unter Windows nicht automatisch.** In PowerShell vollständige Pfade bzw. `"$HOME\floles-private\..."` angeben. Offene Befunde stoppen den Import. Jede Bildreferenz muss genau einer gesicherten und erfolgreich komprimierten Datei zugeordnet sein. Die Skripte wurden mit synthetischen Testdaten geprüft; ein produktiver Trockenlauf ist mangels Bild-/Rezeptbestand noch nicht durchgeführt.
+
+## 5. Endgültiger Umzug – erst nach gemeinsamer Prüfung
+
+Vorher freien Datenbank-/Storageplatz und erwarteten Transfer im Supabase-Dashboard prüfen, kurzen Schreibstopp in beiden alten Apps abstimmen, frische Exporte sichern und den Trockenlauf wiederholen. Die vorbereitete Importausführung verlangt `--apply --confirm-cutover --confirm-author-mapping`. Privilegierte Supabase-Zugänge werden nur in der lokalen Prozessumgebung erwartet (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`); keine Speicherung im Frontend oder Repository.
+
+Deterministische IDs und erhaltene Quell-IDs machen Wiederholungen ohne Duplikate möglich. Vorhandene abweichende Zielinhalte werden als Konflikt gestoppt und nicht still überschrieben. Storage und PostgreSQL sind keine gemeinsame Transaktion: Der Bericht hält Teilfortschritt fest; bei einem Fehler bleibt die Migration ausdrücklich unvollständig. Alte Systeme bleiben die Quelle, bis die Abnahme erfolgt.
+
+Der Abschlussvergleich prüft für jeden Datensatz Inhalte, Datumswerte, Bearbeiter, Zutaten-/Schritt-/Tag-Reihenfolge und sämtliche Bildzuordnungen. Jede hochgeladene Bilddatei wird wieder heruntergeladen und anhand ihrer Prüfsumme verglichen. Ein Abschlussbericht mit `status: verified` sowie visuelle Stichproben auf euren iPhones sind Voraussetzung zur Umschaltung. Originale und alte Apps werden nicht automatisch gelöscht.
