@@ -64,6 +64,14 @@ python3 -m venv ~/floles-private/venv
 
 Unter Windows entsprechend den Interpreter `venv\Scripts\python.exe` verwenden. Ausgabe: WebP-Dateien und `compressed-manifest.json`. Orientierung wird berücksichtigt, EXIF/GPS/Kamera-/XMP-Daten werden nicht übernommen, Transparenz bleibt erhalten. Keine Animation/HEIC/Video-Konvertierung. Maximal 1600 px und 350 KiB; bei Problemen wird ein Fehler protokolliert. Der gewünschte Bereich von etwa 150–350 KB ist keine Mindestgröße oder Qualitätsgarantie. Echte Bilder danach visuell vergleichen.
 
+### Wiederaufnahme und Mehrbild-JPEGs
+
+Die Komprimierung verwendet bereits erfolgreiche Dateien aus `compressed-manifest.json` wieder, wenn Zuordnung, Prüfsumme, Größe, WebP-Format und Abmessungen passen. Original-Prüfsummen werden weiterhin geprüft. Der Zwischenstand erhält auch noch nicht erneut bearbeitete Erfolge, damit ein Abbruch keine fertigen Zuordnungen verliert. Berichte nennen `reused`, `newly_compressed`, Quellformate und die Anzahl von MPO-Anzeigekopien.
+
+Die erste lokale Ausführung meldete 454 Erfolge und 118 Fehler mit `animated_image_not_supported`; alle betroffenen Dateien waren als JPEG übertragen worden. Diese Meldung stammte von einer zu pauschalen Mehrbildprüfung, beweist aber noch nicht das genaue Format aller betroffenen Originale. Die überarbeitete Version unterstützt MPO als Mehrbild-JPEG-Container: Das erste Foto wird für die WebP-Anzeige ausgewählt; sämtliche Zusatzbilder bleiben im unveränderten Original. Echte GIF-/WebP-/PNG-Animationen werden weiterhin nicht still auf ein Bild reduziert. Visuelle Stichproben sind vor endgültiger Abnahme erforderlich.
+
+Die Wiederaufnahme aus einem alten Zwischenstand, MPO-Auswahl und -Orientierung sowie fortbestehende Ablehnung animierter WebPs sind zusätzlich getestet. Bei Fehlern vor Paketierung die neue `compressed-manifest.json` auswerten, statt Dateien zu überspringen.
+
 ## 3. Neon-Rezepte schreibgeschützt exportieren
 
 Zuerst das im Chat offengelegte Neon-Passwort rotieren und die neue `DATABASE_URL` in Vercel setzen. Den neuen Zugang **nicht in den Chat** kopieren. Node 24, `npm ci` und den rotierten Zugang nur lokal verwenden. Dieser interaktive Befehl fragt die URL verdeckt ab und gibt sie als Prozessumgebung weiter, ohne sie in eine Datei oder den Shell-Verlauf zu schreiben:
