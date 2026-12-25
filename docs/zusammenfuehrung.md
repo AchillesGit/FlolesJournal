@@ -8,7 +8,7 @@ Der Name ist **Floles**. Frühere abweichende Schreibweisen stammten aus der Spr
 - Rezepte: `AchillesGit/floles-recipes`, geprüft bei `d5b4693941b59a8f11ad2f77d6a464b2b32727d8`.
 - Neue App unter `floles-app/`; alte Angular-App und bestehende Designstudie bleiben erhalten.
 - React-/TypeScript-/Vite-Oberfläche mit Journal, Rezepten, Anmeldung/Passwort-Wiederherstellung, mobilem Layout und PWA vorbereitet. Live-Anmeldung/Wiederherstellung ist noch nicht Ende-zu-Ende mit Benutzerpasswort und erlaubtem Redirect geprüft.
-- GitHub-Pages-Workflow ist vorbereitet und ausschließlich manuell auslösbar. Kein Deployment ausgeführt. Das Repository ist privat; Pages-Verfügbarkeit hängt vom noch ungeklärten GitHub-Tarif ab.
+- GitHub-Pages-Workflow ist vorbereitet und ausschließlich manuell auslösbar. Kein Deployment ausgeführt. Dennis nutzt GitHub Free und hat eine Umstellung auf öffentlich bei Bedarf erlaubt. Die Sichtbarkeitsänderung wurde nach Prüfung aller 44 historischen Commits versucht, aber durch GitHub mit HTTP 403 („Resource not accessible by integration“) abgelehnt. Das Repository bleibt privat; die manuelle Umstellung ist vor Pages erforderlich.
 
 ## Zielprojekt und ausgeführte Backendänderung
 

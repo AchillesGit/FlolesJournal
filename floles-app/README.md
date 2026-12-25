@@ -48,7 +48,7 @@ Die automatische Prüfung verwendet Chromium mit mobiler Bildschirmgröße. Ein 
 
 ## GitHub Pages
 
-`.github/workflows/floles-pages.yml` wird nur manuell per **Run workflow** ausgeführt. Er wurde vorbereitet, noch nicht ausgeführt. Das bestehende Journal-Repository ist privat. GitHub Pages dafür erfordert einen passenden GitHub-Tarif; der Tarif ist noch zu klären. Die Repository-Sichtbarkeit wird nicht automatisch geändert. Vor dem ersten Lauf:
+`.github/workflows/floles-pages.yml` wird nur manuell per **Run workflow** ausgeführt. Er wurde vorbereitet, noch nicht ausgeführt. Dennis nutzt GitHub Free und hat eine öffentliche Sichtbarkeit bei Bedarf freigegeben. Die vorhandene Integration konnte die Änderung trotz Prüfung der Git-Historie nicht ausführen (GitHub HTTP 403 „Resource not accessible by integration“); das Repository ist weiterhin privat. Vor Pages muss Dennis unter Repository → Settings → General → Danger Zone → Change visibility auf Public umstellen. Private Exporte und Tokens sind nicht im Repository. Vor dem ersten Lauf:
 
 1. Repository **Settings → Pages → Source: GitHub Actions** wählen.
 2. Unter **Settings → Secrets and variables → Actions → Variables** `FLOLES_SUPABASE_URL` und `FLOLES_SUPABASE_PUBLISHABLE_KEY` setzen. Werte aus der lokalen `.env.production.local` oder aus Supabase **Connect/API keys** übernehmen. Nur der Publishable-/Anon-Key ist zulässig; der Workflow stoppt bei einem falschen Schlüsseltyp.
