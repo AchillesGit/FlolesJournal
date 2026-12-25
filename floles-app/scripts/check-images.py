@@ -11,13 +11,13 @@ MAX_BYTES = 100 * 1024 * 1024
 def secure_json(path, data):
     fd, temp = tempfile.mkstemp(dir=path.parent, prefix='.manifest-')
     try:
-        with os.fdopen(fd, 'w') as stream: json.dump(data, stream, ensure_ascii=False, indent=2)
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream: json.dump(data, stream, ensure_ascii=False, indent=2)
         os.chmod(temp, 0o600); os.replace(temp, path)
     finally:
         if os.path.exists(temp): os.unlink(temp)
 
 def inventory(source):
-    root=json.loads(source.read_text());entries=root.get('entries',root);rows=[]
+    root=json.loads(source.read_text(encoding='utf-8-sig'));entries=root.get('entries',root);rows=[]
     for key,entry in sorted(entries.items()):
         for position,url in enumerate(entry.get('images') or []):
             u=urlparse(url)
@@ -81,7 +81,7 @@ def main():
     out.mkdir(parents=True,exist_ok=True,mode=0o700);os.chmod(out,0o700);(out/'originals').mkdir(exist_ok=True,mode=0o700)
     manifest=out/'image-manifest.json';rows=inventory(args.export)
     if manifest.exists():
-        previous={r.get('source_hash'):r for r in json.loads(manifest.read_text()).get('images',[])}
+        previous={r.get('source_hash'):r for r in json.loads(manifest.read_text(encoding='utf-8-sig')).get('images',[])}
         rows=[{**r,**previous.get(r.get('source_hash'),{}),'entry_key':r['entry_key'],'position':r['position']} for r in rows]
     selected=rows[:args.limit] if args.limit else rows
     # Small bounded batches, checkpoint after each batch, stop on a systemic block.

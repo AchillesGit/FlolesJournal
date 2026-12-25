@@ -26,7 +26,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('manifest',type=Path);parser.add_argument('output',type=Path);args=parser.parse_args()
     repo=next((parent for parent in Path(__file__).resolve().parents if (parent/'.git').exists()),Path(__file__).resolve().parent);out=args.output.resolve()
     if repo==out or repo in out.parents: parser.error('Ausgabe außerhalb des Git-Repositorys wählen.')
-    out.mkdir(parents=True,exist_ok=True,mode=0o700);rows=json.loads(args.manifest.read_text())['images'];results=[]
+    out.mkdir(parents=True,exist_ok=True,mode=0o700);rows=json.loads(args.manifest.read_text(encoding='utf-8-sig'))['images'];results=[]
     for row in rows:
         result={k:row.get(k) for k in ('entry_key','position','source_hash')}
         try:
