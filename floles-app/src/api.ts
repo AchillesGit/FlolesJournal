@@ -4,6 +4,10 @@ import { validateEntry, validateRecipe } from './domain';
 import { compressImage } from './images';
 import { collectPages } from './pagination';
 import { isPublicKey } from './public-config';
+import { isInvitationLink } from './auth-links';
+// Capture the intent before the SDK consumes and removes the token fragment.
+export const incomingInvitation =
+  typeof window !== 'undefined' && isInvitationLink(window.location.hash);
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 export const configured =

@@ -20,7 +20,7 @@ Vor Installation lesend ermittelt:
 - Datenbankgröße etwa 102,5 MB; keine vorhandenen Storage-Buckets oder -Objekte. Das ist keine bestätigte Aussage zum verbleibenden Tarifkontingent. Verfügbare Quoten und Transferbedarf sind vor Import im Dashboard zu prüfen.
 - Ein bestätigter App-Benutzer mit E-Mail-/Passwort-Anmeldung. Vollständige Auth-Konfiguration und Tarif wurden nicht ausgelesen.
 
-Angewendet und danach geprüft: Migration `floles_initial_private_app`, fünf `floles_*`-Tabellen mit RLS, internes Mitgliedschaftsschema und privater WebP-Bucket `floles-images`. Nur Dennis ist bisher freigeschaltet; für Jule fehlt das App-Auth-Konto. Die übrigen Tabellen und globalen Auth-Einstellungen wurden nicht verändert. RLS-Fingerabdruck der fünf Trainingstabellen vorher/nachher: `4fbd25bca0ef372516b323a377e4daf7`. Die Supabase-Sicherheitsprüfung zeigte vor und nach der Installation dieselbe bestehende Warnung zur deaktivierten Prüfung kompromittierter Passwörter; keine neue Floles-bezogene Meldung.
+Angewendet und danach geprüft: Migration `floles_initial_private_app`, fünf `floles_*`-Tabellen mit RLS, internes Mitgliedschaftsschema und privater WebP-Bucket `floles-images`. Nur Dennis ist bisher freigeschaltet; für Jule fehlt das App-Auth-Konto. Die übrigen Tabellen und deren RLS-Regeln wurden nicht verändert. Nach dem späteren Einladungsfehler wurde die bestehende Datenbankfunktion `private.allow_personal_signup()` gezielt um Jules bestätigte Adresse ergänzt; alle anderen Adressen und NULL bleiben gesperrt. Globale Provider-/URL-Einstellungen wurden nicht geändert. RLS-Fingerabdruck der fünf Trainingstabellen vorher/nachher: `4fbd25bca0ef372516b323a377e4daf7`. Die Supabase-Sicherheitsprüfung zeigte vor und nach der Installation dieselbe bestehende Warnung zur deaktivierten Prüfung kompromittierter Passwörter; keine neue Floles-bezogene Meldung.
 
 ## Tatsächlich gesicherter Export
 
@@ -30,7 +30,7 @@ Dennis hat den Firebase-Realtime-Database-Export bereitgestellt. Private Arbeits
 
 Verifiziert: **135 Journaleinträge, 572 Bildreferenzen, 572 unterschiedliche URLs**. Alle Datumswerte und Pflichttexte bestehen die Strukturprüfung; längster Titel 62 Zeichen. Die Referenzen zeigen auf JPEG/JPG, zwei PNG und ein WebP. Es gibt zwei alte Bearbeiter-IDs. Keine mehrfach referenzierten aktuellen Bucket-/Objektpfade gefunden. Das schließt historische Überschreibungen gleicher Dateinamen nicht aus.
 
-Die derzeitige Netzwerkregel blockiert `firebasestorage.googleapis.com`. Drei Testreferenzen endeten auf Netzwerkebene, die übrigen 569 bleiben ausdrücklich ungeprüft. Es wurde keine erfolgreiche Antwort von Firebase erhalten. **Bildverlust ist nicht nachgewiesen.** Die anschließende lokale Prüfung unter Windows lieferte für alle fünf getesteten Referenzen HTTP 402. Der bestätigte Spark-Tarif und die Storage-Meldung verlangen ein Upgrade zum Wiederherstellen des Zugriffs auf den vorhandenen Bucket. Dennis hat entschieden, die alten Bilder zunächst auszulassen und später gegebenenfalls neu hochzuladen. Eine Wiederherstellung ist kein Blocker für den ersten Umzug. Der private Originalexport samt allen Bildverweisen bleibt erhalten.
+Die derzeitige Netzwerkregel blockiert `firebasestorage.googleapis.com`. Drei Testreferenzen endeten auf Netzwerkebene, die übrigen 569 bleiben ausdrücklich ungeprüft. Es wurde keine erfolgreiche Antwort von Firebase erhalten. **Bildverlust ist nicht nachgewiesen.** Die anschließende lokale Prüfung unter Windows lieferte für alle fünf getesteten Referenzen HTTP 402. Der bestätigte Spark-Tarif und die Storage-Meldung verlangen ein Upgrade zum Wiederherstellen des Zugriffs auf den vorhandenen Bucket. Dennis hat entschieden, die alten Bilder zunächst auszulassen und später gegebenenfalls neu hochzuladen. Anschließend hat Dennis Firebase selbst auf Blaze umgestellt und bestätigt, dass die Bilder wieder sichtbar sind. Aktuell sollen die Originale lokal gesichert und die Bilder möglichst wieder mit übernommen werden. Noch ist nicht geprüft, ob alle 572 Referenzen abrufbar sind. Der private Originalexport samt allen Bildverweisen bleibt erhalten.
 
 Vorläufige Benutzerzuordnung, noch vor endgültigem Import zu bestätigen:
 
@@ -41,7 +41,7 @@ Die alte App enthält diese feste Flole-Zuordnung. Dennis’ Aussage zur persön
 
 ## Rezepte
 
-Die bereitgestellte Verbindungsinformation identifiziert **Neon, Frankfurt** als PostgreSQL-Anbieter. Ein Passwort wurde im Chat offengelegt. Rotation in Neon und Aktualisierung von `DATABASE_URL` in Vercel wurden empfohlen. Das Passwort wurde weder im Repository noch in Dokumentation oder neuen Exportwerkzeugen gespeichert. Keine Datenbankverbindung und kein produktiver Rezept-Export wurden durchgeführt.
+Die bereitgestellte Verbindungsinformation identifiziert **Neon, Frankfurt** als PostgreSQL-Anbieter. Ein Passwort wurde im Chat offengelegt. Rotation in Neon und Aktualisierung von `DATABASE_URL` in Vercel wurden empfohlen. Das Passwort wurde weder im Repository noch in Dokumentation oder neuen Exportwerkzeugen gespeichert. Keine Verbindung zur Neon-Datenbank aus der Cloud wurde aufgebaut. Dennis hat inzwischen einen vollständigen SQL-Ergebnisexport bereitgestellt: 41 Rezepte und 322 Zutaten stimmen mit den eingebetteten Kontrollzählungen überein; alle Zutaten sind zugeordnet. Die früheren 200 Zutaten waren ein Teilbestand. Drei vollständig leere Zutatenzeilen werden separat erhalten. Bei einem Rezept wurden sechs ausdrücklich in der Zubereitung genannte Zutaten ohne erfundene Mengen in die private Importfassung ergänzt; alle 41 Rezepte bleiben erhalten. Die Rotation des zuvor offengelegten Passworts ist weiterhin nicht bestätigt.
 
 Der Exporter liest Recipe und Ingredient in einem konsistenten, schreibgeschützten Snapshot und erhält Quell-IDs, Inhalte, Datumswerte und Zutatenreihenfolge nach ID. Die bisherigen API-Abfragen legen keine ausdrückliche Zutatenreihenfolge fest; vorhandene IDs sind daher die dokumentierte stabile Reihenfolge. Prismas ursprüngliche `TIMESTAMP(3)`-Werte werden als UTC übernommen; der Rohwert bleibt im Export erhalten. Der Wochenplan wird nicht importiert.
 
@@ -53,9 +53,15 @@ Automatisiert geprüft: Domainvalidierung, vollständiges Laden trotz Servergren
 
 Noch erforderlich:
 
-1. Ersten Umzug ausdrücklich mit `--defer-images` vorbereiten: alle 135 Journaleinträge und Rezepte übernehmen, die 572 alten Bildverweise separat privat erhalten. Kein Firebase-Upgrade für diese erste Version erforderlich.
-2. Neon-Zugang rotieren und Recipe-/Ingredient-Export sichern; für eine vollständige Datenbanksicherung zusätzlich `pg_dump` beim Anbieter verwenden.
+1. Nach dem von Dennis ausgeführten Firebase-Upgrade alle 572 Bildverweise erneut lokal prüfen und Originale sichern. Danach separat komprimieren. Der explizite Modus `--defer-images` bleibt als dokumentierte Ausweichmöglichkeit erhalten.
+2. Bestätigten Recipe-/Ingredient-Export privat erhalten; Passwortrotation/aktualisierte Vercel-Variable prüfen. Für eine zusätzliche vollständige PostgreSQL-Sicherung bleibt `pg_dump` möglich.
 3. Jule als App-Benutzer anlegen, ihre UUID und Mitgliedschaft prüfen. Die bisherige Site URL/Training-Redirects bei Auth-Konfiguration erhalten.
 4. Benutzerzuordnung und kcal-Bedeutung bestätigen; echte Bildqualität und Speicherkontingente prüfen.
-5. Trockenlauf ohne offene Befunde, kurze Schreibpause abstimmen, Import ohne Altbilder ausführen und alle Text-, Datums-, Zuordnungs- und Rezeptfelder vergleichen; ausgesetzte Bilder im Bericht separat ausweisen.
+5. Trockenlauf ohne offene Befunde, kurze Schreibpause abstimmen, Import mit den gesicherten Bildern ausführen und Datensätze, Inhalte, Datumswerte, Zuordnungen, Bildreihenfolge und sämtliche übernommenen Dateien vergleichen.
 6. Echte iPhone-PWA-Abnahme, Pages-Konfiguration und Veröffentlichung. Alte Systeme und Originale erhalten.
+
+## Einladungen und Passwort-Einrichtung
+
+Die Auth-/Postgres-Logs belegten den Fehler `Registration is closed` als Ausnahme aus dem bestehenden Trigger `allow_personal_signup` auf `auth.users`. Ursache war eine feste Beschränkung auf Dennis' Adresse, kein belegtes Problem mit der allgemeinen Signup-Einstellung. Migration `floles_allow_second_account` erweitert ausschließlich diesen bestehenden Schutz um Jule. Beide erlaubten Adressen, eine fremde Adresse und NULL wurden über einen temporären Probe-Trigger in derselben Transaktion getestet. Keine Auth-Benutzer wurden dabei angelegt und keine E-Mail verschickt. Der Training-RLS-Fingerabdruck blieb identisch. Originaldefinition und Prüfbericht liegen privat außerhalb von Git.
+
+Die App unterstützt nun auch den Supabase-Standard-Einladungslink und lässt das eingeladene Konto ein Passwort mit Bestätigung setzen. Dieser Weg wurde mit dem echten SDK und gemockten Auth-Antworten geprüft. Ein produktiver Versand-/Annahmetest steht noch aus. Vor dem Versand den gezielten Floles-Redirect freigeben und verwenden; die Trainings-Site-URL nicht ersetzen. In den bisherigen Logs war die Trainings-Adresse als Referer sichtbar. Die neue Floles-App ist noch nicht veröffentlicht.

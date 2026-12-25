@@ -14,7 +14,8 @@
     "migration:export-recipes": "node scripts/export-recipes.mjs",
     "migration:run": "node scripts/migrate.mjs",
     "storage:cleanup": "node scripts/cleanup-storage.mjs",
-    "test:pwa": "node scripts/pwa-test.mjs"
+    "test:pwa": "node scripts/pwa-test.mjs",
+    "test:invitation": "node scripts/invitation-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",

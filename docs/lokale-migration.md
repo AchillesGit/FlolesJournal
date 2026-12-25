@@ -3,11 +3,11 @@
 Die Werkzeuge verändern die alten Firebase-/Neon-Daten nicht. Private Ausgaben und Originale gehören **außerhalb** des Git-Repositorys. Die Bildmanifeste enthalten tokenisierte URLs und dürfen nicht veröffentlicht werden. Der Cloud-Netzwerkblock belegt keine fehlenden Bilder.
 
 
-## Aktuelle Entscheidung: erster Umzug ohne alte Bilder
+## Bildübernahme nach wiederhergestelltem Firebase-Zugriff
 
-Dennis hat die Übernahme der alten Bilder zunächst zurückgestellt. Der erste Umzug übernimmt Journaleinträge und Rezepte. Neue Bilder können danach weiterhin in der App hochgeladen werden. Die folgenden Bildprüfungs-/Kompressionsschritte sind für eine spätere Wiederherstellung dokumentiert und blockieren den ersten Umzug nicht.
+Dennis hatte die Altbilder zunächst zurückgestellt, hat Firebase inzwischen aber auf Blaze umgestellt und sieht die Dateien wieder. Aktuell werden die Originale lokal gesichert, damit Bilder nach Prüfung wieder mit übernommen werden können. Neue Bilduploads sind ebenfalls möglich. Die folgenden Sicherungs-/Kompressionsschritte gelten wieder für die geplante Bildübernahme.
 
-Nach vollständigem Rezept-Export und bestätigter Benutzerzuordnung ist der Trockenlauf ohne Altbilder:
+Falls später erneut ausdrücklich ein Umzug ohne Altbilder gewählt wird, bleibt folgender Trockenlauf verfügbar:
 
 ```sh
 node scripts/migrate.mjs PFAD_ZU_PREPARED_JSON - PFAD_ZUM_BERICHT_JSON --defer-images

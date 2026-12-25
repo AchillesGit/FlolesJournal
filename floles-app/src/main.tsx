@@ -25,7 +25,14 @@ import {
   ChevronRight,
   Download,
 } from "lucide-react";
-import { configured, supabase, live, createDemo, type Backend } from "./api";
+import {
+  configured,
+  supabase,
+  live,
+  createDemo,
+  incomingInvitation,
+  type Backend,
+} from "./api";
 import {
   foodIcons,
   formatDate,
@@ -246,18 +253,35 @@ function Login({ onDemo }: { onDemo: () => void }) {
     </main>
   );
 }
-function PasswordRecovery({ onDone }: { onDone: () => void }) {
+function PasswordRecovery({
+  onDone,
+  invited,
+  email,
+}: {
+  onDone: () => void;
+  invited: boolean;
+  email: string;
+}) {
   const [password, setPassword] = useState(""),
+    [confirmation, setConfirmation] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
     <main className="recovery">
-      <h1>Ein neues Passwort</h1>
+      <h1>{invited ? "Willkommen bei Floles" : "Ein neues Passwort"}</h1>
+      <p>
+        {invited
+          ? "Lege dein Passwort fest, um dein Konto einzurichten."
+          : "Wähle ein neues Passwort für dein Konto."}
+      </p>
+      <p className="muted">{email}</p>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
           try {
+            if (password !== confirmation)
+              throw new Error("Die Passwörter stimmen nicht überein.");
             const { error } = await supabase!.auth.updateUser({ password });
             if (error) throw error;
             history.replaceState(null, "", location.pathname + "#/");
@@ -280,6 +304,17 @@ function PasswordRecovery({ onDone }: { onDone: () => void }) {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
+        <label>
+          Passwort wiederholen
+          <input
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+            value={confirmation}
+            onChange={(e) => setConfirmation(e.target.value)}
+          />
+        </label>
         {error && <Notice error>{error}</Notice>}
         <button className="primary" disabled={busy}>
           Passwort speichern
@@ -294,7 +329,10 @@ function App() {
     [user, setUser] = useState<string | null>(null),
     [checking, setChecking] = useState(configured),
     [recovery, setRecovery] = useState(false),
+    [invited, setInvited] = useState(false),
+    [accountEmail, setAccountEmail] = useState(""),
     [authError, setAuthError] = useState("");
+  const invitationHandled = useRef(false);
   useEffect(() => {
     const listener = () => setRoute(currentRoute());
     addEventListener("hashchange", listener);
@@ -308,13 +346,28 @@ function App() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (
+        event === "SIGNED_IN" &&
+        session &&
+        incomingInvitation &&
+        !invitationHandled.current
+      ) {
+        invitationHandled.current = true;
+        setInvited(true);
+        setRecovery(true);
+      }
+      setAccountEmail(session?.user.email ?? "");
       setUser(session?.user.id ?? null);
     });
     supabase.auth
       .getSession()
       .then(({ data, error }) => {
         if (active) {
-          if (error) setAuthError(message(error));
+          if (error) {
+            setAuthError(message(error));
+            invitationHandled.current = true;
+          }
+          setAccountEmail(data.session?.user.email ?? "");
           setUser(data.session?.user.id ?? null);
           setChecking(false);
         }
@@ -337,7 +390,16 @@ function App() {
       </div>
     );
   if (recovery && user)
-    return <PasswordRecovery onDone={() => setRecovery(false)} />;
+    return (
+      <PasswordRecovery
+        invited={invited}
+        email={accountEmail}
+        onDone={() => {
+          setRecovery(false);
+          setInvited(false);
+        }}
+      />
+    );
   if (!user && !demo)
     return (
       <>
