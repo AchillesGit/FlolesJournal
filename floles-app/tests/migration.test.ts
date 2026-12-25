@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 // Executable migration helpers are also tested as their actual JS modules.
 // @ts-ignore the migration CLI is intentionally standalone JavaScript
 import {
@@ -87,4 +91,47 @@ describe('migration fidelity', () => {
       outsideRepo(fileURLToPath(new URL('../secrets.json', import.meta.url))),
     ).toThrow();
   });
+});
+
+it('explicitly defers photos without losing references or requiring image files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'floles-defer-'));
+  try {
+    const prepared = normalizeJournal(root, {
+      old: '10000000-0000-4000-8000-000000000001',
+    });
+    prepared.recipes = [];
+    const source = join(dir, 'prepared.json'),
+      reportPath = join(dir, 'report.json');
+    writeFileSync(source, JSON.stringify(prepared));
+    const cli = fileURLToPath(
+      new URL('../scripts/migrate.mjs', import.meta.url),
+    );
+    execFileSync(
+      process.execPath,
+      [cli, source, '-', reportPath, '--defer-images'],
+      { encoding: 'utf8' },
+    );
+    const report = JSON.parse(readFileSync(reportPath, 'utf8'));
+    expect(report).toMatchObject({
+      mode: 'dry-run',
+      status: 'prepared',
+      entries: 1,
+      images: 0,
+      deferred_images: 2,
+      image_policy: 'deferred',
+    });
+    expect(
+      JSON.parse(readFileSync(reportPath + '.deferred-images.json', 'utf8'))
+        .images,
+    ).toEqual(prepared.photos);
+    expect(() =>
+      execFileSync(
+        process.execPath,
+        [cli, source, '-', join(dir, 'strict.json')],
+        { encoding: 'utf8', stdio: 'pipe' },
+      ),
+    ).toThrow();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

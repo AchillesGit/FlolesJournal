@@ -26,17 +26,20 @@ async function main() {
     process.argv.slice(2);
   if (!reportPath)
     throw Error(
-      "Aufruf: node scripts/migrate.mjs PREPARED_JSON COMPRESSED_MANIFEST BERICHT_JSON [--apply --confirm-cutover --confirm-author-mapping]",
+      "Aufruf: node scripts/migrate.mjs PREPARED_JSON COMPRESSED_MANIFEST_ODER_MINUS BERICHT_JSON [--defer-images] [--apply --confirm-cutover --confirm-author-mapping]",
     );
   const reportFile = outsideRepo(reportPath);
   const prepared = JSON.parse(await readFile(preparedPath, "utf8"));
-  const compressed = JSON.parse(await readFile(compressedPath, "utf8"));
+  const deferImages = flags.includes("--defer-images");
+  const compressed = deferImages
+    ? null
+    : JSON.parse(await readFile(compressedPath, "utf8"));
   if (prepared.issues?.length)
     throw Error(
       "Der Trockenlauf enthält offene Befunde. Benutzerzuordnung, Rezepte und Daten zuerst vervollständigen.",
     );
   const images = [];
-  for (const p of prepared.photos) {
+  for (const p of deferImages ? [] : prepared.photos) {
     const matches = compressed.images.filter(
       (c) =>
         c.entry_key === p.entry_key &&
@@ -66,12 +69,23 @@ async function main() {
     Object.assign(row, { width: c.width, height: c.height, bytes: c.bytes });
     images.push({ row, file: c.local_file, sha256: c.sha256 });
   }
+  // Keep the original URLs and ordering privately for a later recovery/import.
+  // These references are not uploaded or marked as successfully migrated.
+  if (deferImages) {
+    await privateWrite(reportFile + ".deferred-images.json", {
+      status: "deferred_by_user",
+      journal_sha256: prepared.journal_sha256 ?? null,
+      images: prepared.photos,
+    });
+  }
   const report = {
     mode: flags.includes("--apply") ? "apply" : "dry-run",
     status: "prepared",
     entries: prepared.entries.length,
     recipes: prepared.recipes.length,
     images: images.length,
+    image_policy: deferImages ? "deferred" : "included",
+    deferred_images: deferImages ? prepared.photos.length : 0,
     image_bytes: images.reduce((sum, p) => sum + p.row.bytes, 0),
     journal_sha256: prepared.journal_sha256 ?? null,
     author_mapping_confirmed: flags.includes("--confirm-author-mapping"),
@@ -265,6 +279,8 @@ async function main() {
         ],
       ],
     ]) {
+      // A text-only migration makes no assertions about existing image rows.
+      if (deferImages && table === "floles_entry_images") continue;
       const { count, error } = await client
         .from(table)
         .select("id", { head: true, count: "exact" })
@@ -294,7 +310,7 @@ async function main() {
           );
       }
     }
-    report.status = "verified";
+    report.status = deferImages ? "verified_without_images" : "verified";
     await privateWrite(reportFile, report);
     console.log(JSON.stringify(report));
   } catch (error) {

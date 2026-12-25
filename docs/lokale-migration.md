@@ -2,6 +2,21 @@
 
 Die Werkzeuge verändern die alten Firebase-/Neon-Daten nicht. Private Ausgaben und Originale gehören **außerhalb** des Git-Repositorys. Die Bildmanifeste enthalten tokenisierte URLs und dürfen nicht veröffentlicht werden. Der Cloud-Netzwerkblock belegt keine fehlenden Bilder.
 
+
+## Aktuelle Entscheidung: erster Umzug ohne alte Bilder
+
+Dennis hat die Übernahme der alten Bilder zunächst zurückgestellt. Der erste Umzug übernimmt Journaleinträge und Rezepte. Neue Bilder können danach weiterhin in der App hochgeladen werden. Die folgenden Bildprüfungs-/Kompressionsschritte sind für eine spätere Wiederherstellung dokumentiert und blockieren den ersten Umzug nicht.
+
+Nach vollständigem Rezept-Export und bestätigter Benutzerzuordnung ist der Trockenlauf ohne Altbilder:
+
+```sh
+node scripts/migrate.mjs PFAD_ZU_PREPARED_JSON - PFAD_ZUM_BERICHT_JSON --defer-images
+```
+
+Das Flag ist ausdrücklich erforderlich; der normale Modus prüft weiterhin alle Bilder. Ohne Bildübernahme wird keine Kompressionsdatei benötigt. Der Bericht weist `image_policy: deferred` und die Anzahl `deferred_images` aus. Eine zusätzliche private Datei `<Bericht>.deferred-images.json` bewahrt alle alten URLs, Quell-IDs und Bildpositionen auf. Diese Datei enthält Zugriffstokens und gehört nicht ins Repository. Der ursprüngliche Firebase-Export bleibt zusätzlich erhalten.
+
+Bei erfolgreichem endgültigem Import ist der Status `verified_without_images`. Damit wird nur die geprüfte Übernahme ohne Altbilder bestätigt. Es wird keine vollständige Bildmigration behauptet; bestehende Zielbilder werden dabei weder gelöscht noch als importiert gezählt. Alle übrigen Bedingungen wie Benutzerzuordnung, Schreibpause und Abschlussvergleich gelten weiterhin.
+
 ## 1. Bildverweise prüfen und Originale sichern
 
 Benötigt: Python 3 (für Komprimierung mit Pillow 13: Python 3.10 oder neuer). Im Ordner `floles-app` arbeiten. Beispielsweise einen privaten Ordner neben dem Repository anlegen und den heruntergeladenen Firebase-Export dort als `journal.json` ablegen. Die Beispiele setzen voraus, dass das Repository unter `~/FlolesJournal` und der private Ordner unter `~/floles-private` liegt; Pfade an den eigenen Rechner anpassen.
@@ -20,7 +35,7 @@ New-Item -ItemType Directory -Force "$HOME\floles-private"
 py scripts/check-images.py "$HOME\floles-private\journal.json" "$HOME\floles-private\bilder" --download
 ```
 
-Zum kurzen Test `--limit 5` ergänzen. Ohne `--download` werden nur Antworten geprüft. Für die spätere Migration ist die vollständige Ausführung **mit** `--download` erforderlich. Derselbe Befehl setzt nach Abbruch fort; zuvor gesicherte Dateien werden anhand ihrer Prüfsumme geprüft und wiederverwendet. Originale werden unter ihrem URL-Hash gespeichert, damit Dateinamen nicht kollidieren.
+Zum kurzen Test `--limit 5` ergänzen. Ohne `--download` werden nur Antworten geprüft. Für eine spätere Migration **mit Altbildern** ist die vollständige Ausführung **mit** `--download` erforderlich. Derselbe Befehl setzt nach Abbruch fort; zuvor gesicherte Dateien werden anhand ihrer Prüfsumme geprüft und wiederverwendet. Originale werden unter ihrem URL-Hash gespeichert, damit Dateinamen nicht kollidieren.
 
 Ergebnis:
 
@@ -75,4 +90,4 @@ Vorher freien Datenbank-/Storageplatz und erwarteten Transfer im Supabase-Dashbo
 
 Deterministische IDs und erhaltene Quell-IDs machen Wiederholungen ohne Duplikate möglich. Vorhandene abweichende Zielinhalte werden als Konflikt gestoppt und nicht still überschrieben. Storage und PostgreSQL sind keine gemeinsame Transaktion: Der Bericht hält Teilfortschritt fest; bei einem Fehler bleibt die Migration ausdrücklich unvollständig. Alte Systeme bleiben die Quelle, bis die Abnahme erfolgt.
 
-Der Abschlussvergleich prüft für jeden Datensatz Inhalte, Datumswerte, Bearbeiter, Zutaten-/Schritt-/Tag-Reihenfolge und sämtliche Bildzuordnungen. Jede hochgeladene Bilddatei wird wieder heruntergeladen und anhand ihrer Prüfsumme verglichen. Ein Abschlussbericht mit `status: verified` sowie visuelle Stichproben auf euren iPhones sind Voraussetzung zur Umschaltung. Originale und alte Apps werden nicht automatisch gelöscht.
+Der Abschlussvergleich prüft für jeden Datensatz Inhalte, Datumswerte, Bearbeiter, Zutaten-/Schritt-/Tag-Reihenfolge und sämtliche Bildzuordnungen. Jede hochgeladene Bilddatei wird wieder heruntergeladen und anhand ihrer Prüfsumme verglichen. Ein Abschlussbericht mit `status: verified` (mit Altbildern) oder `status: verified_without_images` (bewusst ohne Altbilder) sowie visuelle Stichproben auf euren iPhones sind Voraussetzung zur Umschaltung. Originale und alte Apps werden nicht automatisch gelöscht.

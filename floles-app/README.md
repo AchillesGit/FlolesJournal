@@ -48,7 +48,7 @@ Die automatische Prüfung verwendet Chromium mit mobiler Bildschirmgröße. Ein 
 
 ## GitHub Pages
 
-`.github/workflows/floles-pages.yml` wird nur manuell per **Run workflow** ausgeführt. Er wurde vorbereitet, noch nicht ausgeführt. Dennis nutzt GitHub Free und hat eine öffentliche Sichtbarkeit bei Bedarf freigegeben. Die vorhandene Integration konnte die Änderung trotz Prüfung der Git-Historie nicht ausführen (GitHub HTTP 403 „Resource not accessible by integration“); das Repository ist weiterhin privat. Vor Pages muss Dennis unter Repository → Settings → General → Danger Zone → Change visibility auf Public umstellen. Private Exporte und Tokens sind nicht im Repository. Vor dem ersten Lauf:
+`.github/workflows/floles-pages.yml` wird nur manuell per **Run workflow** ausgeführt. Er wurde vorbereitet, noch nicht ausgeführt. Das Repository ist inzwischen öffentlich; die Sichtbarkeit wurde über GitHub bestätigt. GitHub Pages kann mit Dennis’ Free-Tarif verwendet werden. Vor dem ersten Lauf:
 
 1. Repository **Settings → Pages → Source: GitHub Actions** wählen.
 2. Unter **Settings → Secrets and variables → Actions → Variables** `FLOLES_SUPABASE_URL` und `FLOLES_SUPABASE_PUBLISHABLE_KEY` setzen. Werte aus der lokalen `.env.production.local` oder aus Supabase **Connect/API keys** übernehmen. Nur der Publishable-/Anon-Key ist zulässig; der Workflow stoppt bei einem falschen Schlüsseltyp.
@@ -58,5 +58,7 @@ Die automatische Prüfung verwendet Chromium mit mobiler Bildschirmgröße. Ein 
 Der Build-Basispfad wird aus dem Repositorynamen abgeleitet. Hash-Routen wie `/FlolesJournal/#/journal` funktionieren ohne Server-Rewrites. Bei einer eigenen Domain muss `APP_BASE_PATH` entsprechend angepasst werden.
 
 ## Datenübernahme
+
+Der erste Umzug erfolgt auf Dennis’ Wunsch **ohne alte Bilder**. Der explizite Migrationsmodus `--defer-images` erhält alle ursprünglichen Bildreferenzen privat für später und weist sie als zurückgestellt aus. Neue Bilduploads bleiben möglich.
 
 Siehe [lokale Bildprüfung und Migration](../docs/lokale-migration.md) und [verifizierter Arbeitsstand](../docs/zusammenfuehrung.md). Quell-Apps, Originalbilder und Exporte werden nicht automatisch gelöscht. Es wurden noch keine echten Journaleinträge, Bilder oder Rezepte ins Ziel importiert.

@@ -8,7 +8,7 @@ Der Name ist **Floles**. Frühere abweichende Schreibweisen stammten aus der Spr
 - Rezepte: `AchillesGit/floles-recipes`, geprüft bei `d5b4693941b59a8f11ad2f77d6a464b2b32727d8`.
 - Neue App unter `floles-app/`; alte Angular-App und bestehende Designstudie bleiben erhalten.
 - React-/TypeScript-/Vite-Oberfläche mit Journal, Rezepten, Anmeldung/Passwort-Wiederherstellung, mobilem Layout und PWA vorbereitet. Live-Anmeldung/Wiederherstellung ist noch nicht Ende-zu-Ende mit Benutzerpasswort und erlaubtem Redirect geprüft.
-- GitHub-Pages-Workflow ist vorbereitet und ausschließlich manuell auslösbar. Kein Deployment ausgeführt. Dennis nutzt GitHub Free und hat eine Umstellung auf öffentlich bei Bedarf erlaubt. Die Sichtbarkeitsänderung wurde nach Prüfung aller 44 historischen Commits versucht, aber durch GitHub mit HTTP 403 („Resource not accessible by integration“) abgelehnt. Das Repository bleibt privat; die manuelle Umstellung ist vor Pages erforderlich.
+- GitHub-Pages-Workflow ist vorbereitet und ausschließlich manuell auslösbar. Kein Deployment ausgeführt. Dennis hat das Repository inzwischen auf öffentlich umgestellt; dies wurde über GitHub bestätigt. GitHub Free kann damit für Pages verwendet werden.
 
 ## Zielprojekt und ausgeführte Backendänderung
 
@@ -30,7 +30,7 @@ Dennis hat den Firebase-Realtime-Database-Export bereitgestellt. Private Arbeits
 
 Verifiziert: **135 Journaleinträge, 572 Bildreferenzen, 572 unterschiedliche URLs**. Alle Datumswerte und Pflichttexte bestehen die Strukturprüfung; längster Titel 62 Zeichen. Die Referenzen zeigen auf JPEG/JPG, zwei PNG und ein WebP. Es gibt zwei alte Bearbeiter-IDs. Keine mehrfach referenzierten aktuellen Bucket-/Objektpfade gefunden. Das schließt historische Überschreibungen gleicher Dateinamen nicht aus.
 
-Die derzeitige Netzwerkregel blockiert `firebasestorage.googleapis.com`. Drei Testreferenzen endeten auf Netzwerkebene, die übrigen 569 bleiben ausdrücklich ungeprüft. Es wurde keine erfolgreiche Antwort von Firebase erhalten. **Bildverlust ist nicht nachgewiesen.** Dennis wünscht eine lokal ausführbare Prüfung; Werkzeug und Anleitung sind vorbereitet.
+Die derzeitige Netzwerkregel blockiert `firebasestorage.googleapis.com`. Drei Testreferenzen endeten auf Netzwerkebene, die übrigen 569 bleiben ausdrücklich ungeprüft. Es wurde keine erfolgreiche Antwort von Firebase erhalten. **Bildverlust ist nicht nachgewiesen.** Die anschließende lokale Prüfung unter Windows lieferte für alle fünf getesteten Referenzen HTTP 402. Der bestätigte Spark-Tarif und die Storage-Meldung verlangen ein Upgrade zum Wiederherstellen des Zugriffs auf den vorhandenen Bucket. Dennis hat entschieden, die alten Bilder zunächst auszulassen und später gegebenenfalls neu hochzuladen. Eine Wiederherstellung ist kein Blocker für den ersten Umzug. Der private Originalexport samt allen Bildverweisen bleibt erhalten.
 
 Vorläufige Benutzerzuordnung, noch vor endgültigem Import zu bestätigen:
 
@@ -53,9 +53,9 @@ Automatisiert geprüft: Domainvalidierung, vollständiges Laden trotz Servergren
 
 Noch erforderlich:
 
-1. Lokale Bildprüfung samt Sicherung erreichbarer Originale; nicht erreichbare Objekte und eventuelle Wiederherstellungsmöglichkeiten untersuchen.
+1. Ersten Umzug ausdrücklich mit `--defer-images` vorbereiten: alle 135 Journaleinträge und Rezepte übernehmen, die 572 alten Bildverweise separat privat erhalten. Kein Firebase-Upgrade für diese erste Version erforderlich.
 2. Neon-Zugang rotieren und Recipe-/Ingredient-Export sichern; für eine vollständige Datenbanksicherung zusätzlich `pg_dump` beim Anbieter verwenden.
 3. Jule als App-Benutzer anlegen, ihre UUID und Mitgliedschaft prüfen. Die bisherige Site URL/Training-Redirects bei Auth-Konfiguration erhalten.
 4. Benutzerzuordnung und kcal-Bedeutung bestätigen; echte Bildqualität und Speicherkontingente prüfen.
-5. Trockenlauf ohne offene Befunde, kurze Schreibpause abstimmen, vollständigen Import ausführen, alle Felder/Zählungen/Bilder vergleichen.
+5. Trockenlauf ohne offene Befunde, kurze Schreibpause abstimmen, Import ohne Altbilder ausführen und alle Text-, Datums-, Zuordnungs- und Rezeptfelder vergleichen; ausgesetzte Bilder im Bericht separat ausweisen.
 6. Echte iPhone-PWA-Abnahme, Pages-Konfiguration und Veröffentlichung. Alte Systeme und Originale erhalten.
