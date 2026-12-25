@@ -104,3 +104,12 @@ Vorher freien Datenbank-/Storageplatz und erwarteten Transfer im Supabase-Dashbo
 Deterministische IDs und erhaltene Quell-IDs machen Wiederholungen ohne Duplikate möglich. Vorhandene abweichende Zielinhalte werden als Konflikt gestoppt und nicht still überschrieben. Storage und PostgreSQL sind keine gemeinsame Transaktion: Der Bericht hält Teilfortschritt fest; bei einem Fehler bleibt die Migration ausdrücklich unvollständig. Alte Systeme bleiben die Quelle, bis die Abnahme erfolgt.
 
 Der Abschlussvergleich prüft für jeden Datensatz Inhalte, Datumswerte, Bearbeiter, Zutaten-/Schritt-/Tag-Reihenfolge und sämtliche Bildzuordnungen. Jede hochgeladene Bilddatei wird wieder heruntergeladen und anhand ihrer Prüfsumme verglichen. Ein Abschlussbericht mit `status: verified` (mit Altbildern) oder `status: verified_without_images` (bewusst ohne Altbilder) sowie visuelle Stichproben auf euren iPhones sind Voraussetzung zur Umschaltung. Originale und alte Apps werden nicht automatisch gelöscht.
+
+
+## Lokaler Windows-Endlauf
+
+Der freigegebene Importbestand kann im privaten Windows-Paket mit `Floles-Import-starten.cmd` gestartet werden. Das Paket enthält private Daten und wird deshalb nicht im Repository gespeichert. Der Starter liest die vorhandenen WebPs aus `%USERPROFILE%\floles-private\komprimiert` und erzeugt zunächst `%USERPROFILE%\floles-private\import-dry-run.json`. Fehlen lokale Dateien oder weichen ihre Prüfsummen ab, endet der Vorgang vor der Schlüsseleingabe.
+
+Vor `--apply` sind ausdrücklich unveränderte Quellen seit dem Export und eine Schreibpause zu bestätigen. Wurden die alten Apps inzwischen bearbeitet, muss zuerst neu exportiert werden. Der Secret-/service_role-Key wird verdeckt im lokalen Fenster eingegeben und nicht gespeichert. Supabase-Publishable-/Anon-Keys sowie Schlüssel eines anderen Legacy-Projekts werden als ungeeignet zurückgewiesen. Die Ziel-URL ist fest auf das bestätigte Training-Projekt beschränkt.
+
+Der Endbericht liegt unter `%USERPROFILE%\floles-private\import-report.json`. Er wird hier zur unabhängigen Nachprüfung bereitgestellt. Die alten Systeme und Originaldateien bleiben erhalten; die Schreibpause gilt bis zum Abschlussabgleich. Ein unvollständiger Lauf kann ohne Überschreiben bereits gleicher Datensätze wieder aufgenommen werden. Abweichende Zielinhalte werden als Konflikt gestoppt.

@@ -50,8 +50,13 @@ async function main() {
       throw Error(
         "Mindestens ein Bild fehlt oder ist nicht eindeutig zugeordnet.",
       );
-    const c = matches[0],
-      bytes = await readFile(c.local_file);
+    const c = matches[0];
+    if (!/^[a-f0-9]{64}$/.test(c.source_hash))
+      throw Error("Ungültige Bildkennung.");
+    const imageFile = process.env.FLOLES_IMAGE_DIR
+      ? resolve(process.env.FLOLES_IMAGE_DIR, c.source_hash + ".webp")
+      : c.local_file;
+    const bytes = await readFile(imageFile);
     if (
       digest(bytes) !== c.sha256 ||
       bytes.length !== c.bytes ||
@@ -67,7 +72,7 @@ async function main() {
       ]),
     );
     Object.assign(row, { width: c.width, height: c.height, bytes: c.bytes });
-    images.push({ row, file: c.local_file, sha256: c.sha256 });
+    images.push({ row, file: imageFile, sha256: c.sha256 });
   }
   // Keep the original URLs and ordering privately for a later recovery/import.
   // These references are not uploaded or marked as successfully migrated.
@@ -187,6 +192,13 @@ async function main() {
           check(error);
         }
         report.completed[label]++;
+        if (
+          report.completed[label] % 25 === 0 ||
+          report.completed[label] === rows.length
+        )
+          console.log(
+            `Import ${label}: ${report.completed[label]}/${rows.length}`,
+          );
       }
       await privateWrite(reportFile, report);
     }
@@ -230,6 +242,13 @@ async function main() {
         check(error);
       }
       report.completed.images++;
+      if (
+        report.completed.images % 10 === 0 ||
+        report.completed.images === images.length
+      )
+        console.log(
+          `Bilder geprueft: ${report.completed.images}/${images.length}`,
+        );
       await privateWrite(reportFile, report);
     }
     // Final full-field verification for every source record, in small batches to

@@ -21,7 +21,7 @@ Die lokale, ignorierte `.env.production.local` enthält bereits die öffentliche
 
 - Journal: Jahresauswahl, Monatsgruppen, Textsuche, Einträge anlegen/bearbeiten/löschen, mehrere Bilder hinzufügen, Galerie, Vergrößerung und einzelne Bilder löschen.
 - Rezepte: alphabetische Liste, Titel-/Zutaten-/Tag-Suche, geordnete Zutaten und Schritte, Freitextmengen, Portionsanpassung, Tags und 16 Food-Icons.
-- kcal wird vorläufig als Gesamtwert des Originalrezepts behandelt; angezeigt werden Gesamtwert und Wert pro Portion. Dennis hat diese frühere Bedeutung noch nicht abschließend bestätigt.
+- Dennis hat bestätigt: kcal ist der Gesamtwert des Originalrezepts. Angezeigt werden Gesamtwert und daraus berechneter Wert pro Portion.
 - Einträge und Rezepte werden vollständig über UUID-Cursor geladen. Fehler brechen das Laden ab; es wird kein scheinbar vollständiger Teilbestand präsentiert.
 - Bilder: JPEG/PNG/WebP, maximal 30 MB Original, WebP vor dem Upload, längste Kante höchstens 1600 px, kein Hochskalieren, maximal 350 KiB Ausgabe. EXIF/GPS werden durch Neucodierung entfernt. HEIC/GIF/Video werden ausdrücklich zurückgewiesen. Die Qualitätsentscheidung ist noch mit echten Bildern zu prüfen.
 - Fehlgeschlagene mehrteilige Uploads behalten gespeicherte Inhalte. Erneutes Speichern versucht nur die noch nicht hochgeladenen Dateien. Unsichere Netzwerkzustände können verwaiste Objekte erzeugen; Bereinigungswerkzeug und Bericht vor Umschaltung prüfen.
@@ -62,3 +62,14 @@ Der Build-Basispfad wird aus dem Repositorynamen abgeleitet. Hash-Routen wie `/F
 Dennis hat den Firebase-Zugriff inzwischen durch ein Upgrade wiederhergestellt. Die Altbilder sollen nach lokaler Originalsicherung und Prüfung wieder mit übernommen werden. Der explizite Ausweichmodus `--defer-images` erhält die ursprünglichen Bildreferenzen privat für später, falls erneut bewusst auf Bilder verzichtet wird. Neue Bilduploads bleiben möglich.
 
 Siehe [lokale Bildprüfung und Migration](../docs/lokale-migration.md) und [verifizierter Arbeitsstand](../docs/zusammenfuehrung.md). Quell-Apps, Originalbilder und Exporte werden nicht automatisch gelöscht. Es wurden noch keine echten Journaleinträge, Bilder oder Rezepte ins Ziel importiert.
+
+
+### Lokaler Windows-Import
+
+Alle sechs hochgeladenen Bildpakete wurden gehasht, vollständig dekodiert und gegen den gesicherten Quellbestand geprüft: 572 WebPs, 112.823.388 Bytes, keine offenen Befunde. Der vollständige Trockenlauf enthält 135 Einträge, 41 Rezepte und 572 Bilder. Bearbeiterzuordnung und kcal-Basis sind vom Benutzer bestätigt. Ein produktiver Import wurde noch nicht ausgeführt.
+
+Die Cloud erlaubt derzeit keine direkte Verbindung zum Supabase-Dateispeicher (Proxy 403). Das private Importpaket wird deshalb außerhalb von Git erzeugt und lokal ausgeführt. Es enthält die geprüften Daten sowie den gepinnten JavaScript-Client; die Bilddateien werden anhand von `FLOLES_IMAGE_DIR` am bestehenden lokalen Ort geprüft. Der Starter führt vor jeder Schreiboperation einen vollständigen lokalen Trockenlauf aus, verlangt die Bestätigung unveränderter Exporte und einer Schreibpause und liest den privaten Projekt-API-Schlüssel verdeckt ein. Dieser wird ausschließlich im Prozessspeicher an den Importprozess übergeben. Er gehört weder ins Frontend noch in Git oder den Chat.
+
+`scripts/run-local-import.py` verwendet eine vorhandene Node-Version ab 22 oder lädt die offizielle portable Node-24-Laufzeit in einen privaten Floles-Unterordner, prüft das Archiv gegen die veröffentlichten SHA-256-Summen und installiert nichts systemweit. `scripts/Floles-Import-starten.cmd` ist der Windows-Starter im erzeugten privaten Paket. Es wurden Linux-/SDK- und simulierte Windows-Bootstrap-/Interaktionstests ausgeführt; ein realer Windows-Import ist noch ausstehend.
+
+Neue Prüfungen: `python scripts/test-import-tools.py` testet Archivvalidierung, Pfadschutz, Geheimniseingabe, Abbruch vor Schreibfreigabe und Laufzeitprüfung. Der Vitest-Integrationstest führt den echten Importcode mit dem SDK gegen einen gemockten Transport aus und prüft Wiederholbarkeit und Konfliktstopp.

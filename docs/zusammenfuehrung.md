@@ -32,12 +32,12 @@ Verifiziert: **135 Journaleinträge, 572 Bildreferenzen, 572 unterschiedliche UR
 
 Die derzeitige Netzwerkregel blockiert `firebasestorage.googleapis.com`. Drei Testreferenzen endeten auf Netzwerkebene, die übrigen 569 bleiben ausdrücklich ungeprüft. Es wurde keine erfolgreiche Antwort von Firebase erhalten. **Bildverlust ist nicht nachgewiesen.** Die anschließende lokale Prüfung unter Windows lieferte für alle fünf getesteten Referenzen HTTP 402. Der bestätigte Spark-Tarif und die Storage-Meldung verlangen ein Upgrade zum Wiederherstellen des Zugriffs auf den vorhandenen Bucket. Dennis hat entschieden, die alten Bilder zunächst auszulassen und später gegebenenfalls neu hochzuladen. Anschließend hat Dennis Firebase selbst auf Blaze umgestellt und bestätigt, dass die Bilder wieder sichtbar sind. Aktuell sollen die Originale lokal gesichert und die Bilder möglichst wieder mit übernommen werden. Noch ist nicht geprüft, ob alle 572 Referenzen abrufbar sind. Der private Originalexport samt allen Bildverweisen bleibt erhalten.
 
-Vorläufige Benutzerzuordnung, noch vor endgültigem Import zu bestätigen:
+Von Dennis inzwischen ausdrücklich bestätigte Benutzerzuordnung:
 
 - Alter Anzeigename „Flole 1“ → Dennis.
 - Alter Anzeigename „Flole 2“ → Jule.
 
-Die alte App enthält diese feste Flole-Zuordnung. Dennis’ Aussage zur persönlichen Zuordnung war ausdrücklich unsicher; es erfolgt keine automatische Übernahme als bestätigte Importentscheidung.
+Die ursprünglich unsichere Vermutung wurde inzwischen ausdrücklich bestätigt. Die neue Zuordnung ist in der privaten Importvorbereitung hinterlegt.
 
 ## Rezepte
 
@@ -45,7 +45,7 @@ Die bereitgestellte Verbindungsinformation identifiziert **Neon, Frankfurt** als
 
 Der Exporter liest Recipe und Ingredient in einem konsistenten, schreibgeschützten Snapshot und erhält Quell-IDs, Inhalte, Datumswerte und Zutatenreihenfolge nach ID. Die bisherigen API-Abfragen legen keine ausdrückliche Zutatenreihenfolge fest; vorhandene IDs sind daher die dokumentierte stabile Reihenfolge. Prismas ursprüngliche `TIMESTAMP(3)`-Werte werden als UTC übernommen; der Rohwert bleibt im Export erhalten. Der Wochenplan wird nicht importiert.
 
-kcal wird nach Dennis’ Erinnerung vorläufig als Gesamtwert des Originalrezepts behandelt. Rohwerte werden unverändert importiert; der endgültige Bedeutungsabgleich steht noch aus.
+Dennis hat ausdrücklich bestätigt, dass kcal den Gesamtwert des Originalrezepts bezeichnet. Rohwerte werden unverändert übernommen; die Anzeige pro Portion wird daraus berechnet.
 
 ## Prüfung und verbleibende Schritte
 
@@ -56,7 +56,7 @@ Noch erforderlich:
 1. Nach dem von Dennis ausgeführten Firebase-Upgrade alle 572 Bildverweise erneut lokal prüfen und Originale sichern. Danach separat komprimieren. Der explizite Modus `--defer-images` bleibt als dokumentierte Ausweichmöglichkeit erhalten.
 2. Bestätigten Recipe-/Ingredient-Export privat erhalten; Passwortrotation/aktualisierte Vercel-Variable prüfen. Für eine zusätzliche vollständige PostgreSQL-Sicherung bleibt `pg_dump` möglich.
 3. Jules Einladung annehmen und ihre Anmeldung/Passwort-Einrichtung in Floles prüfen. Die bisherige Site URL/Training-Redirects bei Auth-Konfiguration erhalten.
-4. Benutzerzuordnung und kcal-Bedeutung bestätigen; echte Bildqualität und Speicherkontingente prüfen.
+4. Benutzerzuordnung und kcal-Basis sind bestätigt. Visuelle Bildqualität vor Abnahme prüfen; technische Vollständigkeit und freier Speicher sind geprüft.
 5. Trockenlauf ohne offene Befunde, kurze Schreibpause abstimmen, Import mit den gesicherten Bildern ausführen und Datensätze, Inhalte, Datumswerte, Zuordnungen, Bildreihenfolge und sämtliche übernommenen Dateien vergleichen.
 6. Echte iPhone-PWA-Abnahme, Pages-Konfiguration und Veröffentlichung. Alte Systeme und Originale erhalten.
 
@@ -71,3 +71,9 @@ Die zweite Adresse wurde nach Dennis' Korrektur mit Migration `floles_correct_se
 Der inzwischen hochgeladene lokale Bildbericht meldet 572 Downloads. Das private Manifest stimmt mit allen 572 Referenzen und der Prüfsumme des Original-Journalexports überein; alle Zuordnungen und aufgezeichneten Datei-Prüfsummen sind vorhanden. Aufgezeichnete Gesamtgröße der Originale: 554.949.920 Bytes. Die Bildinhalte liegen noch auf Dennis' Rechner und wurden in der Cloud bislang nicht gegen ihre Dateiinhalte geprüft. Der lokale Komprimierungs-/Paketierungsstarter ist vorbereitet; sechs automatisierte Bild-/Archivtests bestehen. Jules eingeladene Auth-UUID wurde lesend verifiziert und als zweites Mitglied mit Anzeigename Jule freigeschaltet; unter der alten Adresse bestand weiterhin kein Floles-Konto.
 
 Die erste lokale Bildkomprimierung meldete 454 fertige Kopien und 118 identische Fehler (`animated_image_not_supported`). Alle 118 Fehlerreferenzen gehören laut Downloadmanifest zu JPEG-Antworten. Die ursprüngliche Mehrbildprüfung war zu pauschal. Die neue Version unterstützt MPO-Fotocontainer durch eine explizite erste Anzeigekopie und erhält den vollständigen Inhalt im Original; echte Animationen bleiben gemeldet. Fertige Kopien werden nach Integritätsprüfung wiederverwendet. Neun Bild-/Archivtests sowie ein CLI-Test mit altem Zwischenstand, MPO und wiederholtem Lauf ohne Neukomprimierung bestehen. Die 118 echten Originaldateien selbst wurden in der Cloud weiterhin nicht gelesen; der nächste lokale Lauf liefert deren genaue Formate und Ergebnis.
+
+Alle sechs Bildarchive und der erfolgreiche Bericht sind inzwischen gesichert. Archiv-/Bild-Prüfsummen, 572 eindeutige Referenzen, Dekodierbarkeit, Metadatenentfernung und Abmessungen wurden geprüft: keine Fehler, maximale Kante 1600 px, insgesamt 112.823.388 Bytes. Die vollständige Importvorbereitung und der Trockenlauf (135 Einträge, 41 Rezepte, 572 Bilder) enthalten keine offenen Befunde. Der Benutzer hat Flole 1 = Dennis, Flole 2 = Jule sowie kcal pro Gesamtmenge bestätigt. Eine Schreibpause/Exportfrische ist noch nicht bestätigt und es wurden keine Echtdaten importiert.
+
+Die Organisation ist im Free-Tarif. In beiden vorhandenen Projekten sind aktuell keine Storage-Objekte gespeichert; die Ziel-Datenbank belegt rund 104,5 MB. Die offizielle Quotenübersicht nennt 500 MB Datenbank pro Free-Projekt und 1 GB Storage. Der vorbereitete Datenumfang liegt darunter; diese Prüfung ersetzt keine laufende Beobachtung zukünftiger gemeinsamer Nutzung.
+
+Der Supabase-Konnektor ermöglicht Datenbankoperationen, aber keinen Datei-Upload. Der direkte HTTPS-Zugriff zum Zielprojekt wird aus der Cloud weiterhin mit Proxy 403 blockiert. Ein privates lokales Importpaket ist deshalb vorbereitet. Es fragt den Projekt-API-Schlüssel nur im lokalen Fenster ab, verlangt frische unveränderte Quellen und eine Schreibpause, lädt bei Bedarf eine geprüfte portable Node-Laufzeit und verwendet den offiziellen, gepinnten SDK. Private Daten und installierte Laufzeitbestandteile liegen außerhalb von Git. Tests decken unter anderem den vollständigen SDK-Import, Wiederholung ohne Duplikate, Konfliktabbruch, sichere Archive und geheimnisfreie Berichte ab.
