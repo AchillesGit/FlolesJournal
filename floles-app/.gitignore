@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.tsbuildinfo
+artifacts/
+__pycache__/
+*.pyc
+.venv/

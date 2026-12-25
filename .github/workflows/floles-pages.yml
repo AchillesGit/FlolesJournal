@@ -1,0 +1,48 @@
+name: Publish Floles to GitHub Pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: floles-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: floles-app
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: floles-app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Validate public client configuration
+        run: node scripts/check-public-config.mjs
+      - name: Build static application
+        run: npm run build
+        env:
+          APP_BASE_PATH: /${{ github.event.repository.name }}/
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: floles-app/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/deploy-pages@v5.0.1
+        id: deployment
+      - name: Verify published Floles entry and assets
+        run: node floles-app/scripts/check-deployed-site.mjs "${{ steps.deployment.outputs.page_url }}"
