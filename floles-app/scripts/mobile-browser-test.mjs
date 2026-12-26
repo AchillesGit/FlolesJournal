@@ -45,7 +45,7 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
    }else{
      await photoList.promise;
      // Only explicitly opening an editor/gallery can request its full photo list.
-     body=url.searchParams.has('id')?[]:[0,1].map((n)=>({id:uuid('3',n+1),entry_id:entryId,object_path:entryId+'/'+uuid('3',n+1)+'.webp',position:n,width:800,height:600,bytes:1000}));
+     body=url.searchParams.has('id')?[]:[0,1,2].map((n)=>({id:uuid('3',n+1),entry_id:entryId,object_path:entryId+'/'+uuid('3',n+1)+'.webp',position:n,width:800,height:600,bytes:1000}));
    }
  }
  else if(path==='/rest/v1/rpc/floles_set_cover'){selectedCover=req.postDataJSON();body=null;}
@@ -96,7 +96,7 @@ try{
  assert.ok((await page.locator('.app-header').evaluate(e=>getComputedStyle(e).backdropFilter)).includes('blur'));
  assert.equal((await page.locator('.entry-thumbnail').first().boundingBox()).height,loadingBox.height);
  assert.ok((await page.locator('.month-group h2').first().boundingBox()).height<=15);
- const bubble=await page.locator('.app-bar-focus').boundingBox();assert.ok(bubble.width<=80&&bubble.height<=40);
+ const bubble=await page.locator('.app-bar-focus').boundingBox();assert.ok(bubble.width<=80&&bubble.height===44&&nav.height<=51);
  assert.equal(await page.locator('.app-bar-focus').evaluate(e=>getComputedStyle(e).borderRadius),'999px');
  await page.screenshot({path:'artifacts/die-floles-journal-iphone.png',fullPage:false});
  await page.locator('.section-pane').nth(0).evaluate(e=>{e.scrollTop=60;});
@@ -123,23 +123,47 @@ try{
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await shimmer.evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
  await page.emulateMedia({reducedMotion:'no-preference'});
+ const titleTop=(await page.locator('.entry-detail h1').boundingBox()).y;
  photoList.resolve();
- await page.locator('.photo-button .is-loading').waitFor();
+ await page.locator('.photo-button [data-offset="0"] .is-loading').waitFor();
  assert.deepEqual(await page.locator('.photo-button').boundingBox(),initialPhoto);
  fullImage.resolve();
- await page.locator('.photo-button .skeleton-image[data-state=ready]').waitFor();
- assert.equal(await page.locator('.gallery img').count(),1);
- assert.ok((await page.locator('.gallery').boundingBox()).y < (await page.locator('.entry-detail h1').boundingBox()).y);
+ await page.locator('.photo-button [data-offset="0"] .skeleton-image[data-state=ready]').waitFor();
+ assert.equal((await page.locator('.entry-detail h1').boundingBox()).y,titleTop);
+ assert.equal(await page.locator('.gallery [aria-hidden=false] img').count(),1);
+ assert.equal(await page.getByRole('button',{name:/Nächstes Bild|Vorheriges Bild/}).count(),0);
+ const count=page.locator('.detail-top .photo-count');
+ assert.equal(await count.textContent(),'Bild 1 von 3');
+ assert.ok(Math.abs((await count.boundingBox()).y-(await page.locator('.detail-top a').boundingBox()).y)<3);
  await page.screenshot({path:'artifacts/gallery-iphone.png'});
- await drag([290,200],[80,203]);
- await page.getByRole('button',{name:'Bild 2 vergrößern'}).waitFor();
+ async function photo(number){
+   await page.getByRole('button',{name:'Bild '+number+' vergrößern'}).waitFor();
+   assert.equal(await count.textContent(),'Bild '+number+' von 3');
+   await page.waitForFunction(()=>!document.querySelector('.photo-button .photo-track').getAnimations().length);
+ }
+ await drag([80,200],[290,203],{midpoint:async()=>{
+   const previous=await page.locator('.photo-button [data-offset="-1"]').boundingBox();
+   assert.ok(previous.x<0 && previous.x+previous.width>180,'Last picture follows the drag');
+   await page.screenshot({path:'artifacts/gallery-drag.png'});
+ }});
+ await photo(3);
+ await drag([290,200],[80,203]);await photo(1);
+ await drag([290,200],[80,203],{cancel:true});await photo(1);
+ await drag([290,200],[270,203]);await photo(1);
+ await drag([290,200],[80,203]);await photo(2);
  assert.equal(await page.locator('dialog').count(),0);
- await page.locator('.photo-button .skeleton-image[data-state=ready]').waitFor();
  await page.getByRole('button',{name:'Bild 2 vergrößern'}).tap();
- await page.locator('.lightbox img').waitFor();
- const box=await page.locator('.lightbox img').boundingBox();
+ await page.locator('.lightbox-photo').waitFor();
+ const box=await page.locator('.lightbox-photo').boundingBox();
  await drag([box.x+25,box.y+55],[box.x+box.width-25,box.y+55]);
- await page.getByRole('heading',{name:'Bild 1 von 2'}).waitFor();
+ await page.getByRole('heading',{name:'Bild 1 von 3'}).waitFor();
+ await drag([box.x+25,box.y+55],[box.x+box.width-25,box.y+55]);
+ await page.getByRole('heading',{name:'Bild 3 von 3'}).waitFor();
+ await drag([box.x+box.width-25,box.y+55],[box.x+25,box.y+55]);
+ await page.getByRole('heading',{name:'Bild 1 von 3'}).waitFor();
+ const closeButton=page.getByRole('button',{name:'Schließen',exact:true});
+ await closeButton.focus();
+ assert.equal(await closeButton.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
  await page.getByRole('button',{name:'Schließen',exact:true}).click();
  await page.getByRole('button',{name:'Bild 1 vergrößern'}).waitFor();
  await page.getByRole('button',{name:'Eintragsaktionen'}).click();

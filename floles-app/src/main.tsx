@@ -22,8 +22,6 @@ import {
   X,
   ImagePlus,
   Leaf,
-  ChevronLeft,
-  ChevronRight,
   Download,
   Ellipsis,
 } from "lucide-react";
@@ -49,8 +47,8 @@ import {
 import "./styles.css";
 import { Settings } from './Settings';
 import { AppBar } from './AppBar';
-import { swipeDestination } from './swipe';
-import { SkeletonImage } from './SkeletonImage';
+import { loopIndex } from './swipe';
+import { PhotoPager } from './PhotoPager';
 import { GallerySkeleton, PageSkeleton } from './PageSkeleton';
 import { installAppZoomGuard } from './zoom';
 import { SectionPager } from './SectionPager';
@@ -774,11 +772,6 @@ function Workspace({
           </SectionPager>
         ) : entry ? (
           <>
-            <div className="detail-top">
-              <a href="#/journal">
-                <ArrowLeft size={17} /> Zum Journal
-              </a>
-            </div>
             <article className="entry-detail">
               <Gallery
                 key={entry.id}
@@ -1021,36 +1014,8 @@ function Gallery({
     [selected, setSelected] = useState(0),
     [expanded, setExpanded] = useState(false),
     [busy, setBusy] = useState(false);
-  const index = Math.min(selected, Math.max(0, photos.length - 1));
+  const index = loopIndex(selected, photos.length);
   const photo = photos[index];
-  const start = useRef<{ x: number; y: number; at: number } | null>(null);
-  const swiped = useRef(false);
-  const swipe = {
-    onPointerDown(event: React.PointerEvent) {
-      swiped.current = false;
-      start.current = null;
-      if (!event.isPrimary || event.button !== 0 || photos.length < 2) return;
-      if (event.pointerType === 'mouse') event.currentTarget.setPointerCapture(event.pointerId);
-      start.current = { x: event.clientX, y: event.clientY, at: event.timeStamp };
-    },
-    onPointerCancel() { start.current = null; },
-    onPointerUp(event: React.PointerEvent) {
-      const from = start.current;
-      start.current = null;
-      if (!from) return;
-      const dx = event.clientX - from.x;
-      const dy = event.clientY - from.y;
-      const elapsed = event.timeStamp - from.at;
-      swiped.current = Math.hypot(dx, dy) > 10;
-      // Mobile browsers may suppress the click immediately after a flick.
-      if (!swiped.current && event.pointerType === "touch" && elapsed < 400) {
-        setExpanded(true);
-        return;
-      }
-      setSelected(swipeDestination(index, photos.length, dx, dy,
-        event.currentTarget.clientWidth, elapsed));
-    },
-  };
   useEffect(() => {
     let active = true;
     async function load() {
@@ -1091,21 +1056,16 @@ function Gallery({
   }
   const multiple = photos.length > 1;
   const position = `Bild ${index + 1} von ${photos.length}`;
-  const alt = `Erinnerung „${entry.title}“, ${position}`;
-  const previous = multiple && (
-    <button disabled={index === 0} aria-label="Vorheriges Bild"
-      onClick={() => setSelected(index - 1)}>
-      <ChevronLeft />
-    </button>
-  );
-  const next = multiple && (
-    <button disabled={index === photos.length - 1} aria-label="Nächstes Bild"
-      onClick={() => setSelected(index + 1)}>
-      <ChevronRight />
-    </button>
-  );
+  const pager = {
+    photos, cursor: selected, onChange: setSelected, title: entry.title,
+    onError: () => setError("Ein Bild konnte nicht geladen werden. Bitte die Seite erneut öffnen."),
+  };
   return (
     <>
+      <div className="detail-top">
+        <a href="#/journal"><ArrowLeft size={17} /> Zum Journal</a>
+        {multiple && <span className="photo-count" aria-live="polite">{position}</span>}
+      </div>
       <DetailActions {...actions} title="Eintrag" busy={busy}>
         {photo && (
           <button className="danger" onClick={removePhoto}>
@@ -1117,34 +1077,15 @@ function Gallery({
       {loadingPhotos && <GallerySkeleton />}
       {photo && (
         <section className="gallery" aria-label="Bilder zum Eintrag">
-          <button className="photo-button" {...swipe}
-            onClick={(event) => {
-              if (!swiped.current || !event.detail) setExpanded(true);
-            }}
-            aria-label={`Bild ${index + 1} vergrößern`}>
-            <SkeletonImage draggable={false} src={photo.url} alt={alt}
-              onError={() => setError("Ein Bild konnte nicht geladen werden. Bitte die Seite erneut öffnen.")}
-            />
-          </button>
-          {multiple && (
-            <div className="gallery-controls">
-              {previous}
-              <span aria-live="polite">{position}</span>
-              {next}
-            </div>
-          )}
+          <PhotoPager {...pager} onExpand={() => setExpanded(true)} />
           {expanded && (
             <Modal title={position} onClose={() => setExpanded(false)}>
               <div className="lightbox">
-                <div className="lightbox-photo" style={{ aspectRatio: photo.width / photo.height }}>
-                  <SkeletonImage {...swipe} draggable={false} src={photo.url} alt={alt} />
-                </div>
+                <PhotoPager {...pager} />
                 <div className="lightbox-controls">
-                  {previous}
                   <a href={photo.url} target="_blank" rel="noreferrer" className="button">
                     <Download size={18} /> Bild öffnen
                   </a>
-                  {next}
                 </div>
               </div>
             </Modal>
