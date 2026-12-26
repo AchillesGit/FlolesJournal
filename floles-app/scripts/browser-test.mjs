@@ -116,6 +116,7 @@ try {
   await page.getByRole("button", { name: "Rezept speichern" }).click();
   await page.getByRole("heading", { name: "Apfelsalat mit Zimt" }).waitFor();
   await page.getByRole("link", { name: "Rezepte", exact: true }).click();
+  await page.locator('.recipe-group > h2').first().waitFor();
   assert.deepEqual(await page.locator('.recipe-group > h2').allTextContents(), ['A', 'Z']);
   await page.getByRole('button', { name: 'Rezeptaktionen', exact: true }).click();
   assert.equal(await page.getByRole('dialog').getByRole('searchbox').count(), 0);

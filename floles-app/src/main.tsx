@@ -681,12 +681,7 @@ function Workspace({
                       <span aria-hidden="true">{foodIcons[r.icon]}</span>
                     </div>
                     <div className="recipe-copy">
-                      <div className="tags">
-                        {r.tags.slice(0, 1).map((t, i) => (
-                          <span key={i}>{t}</span>
-                        ))}
-                      </div>
-                      <h2>{r.title}</h2>
+                      <h2 title={r.title}>{r.title}</h2>
                       <footer>
                         <span>
                           {r.portions} Portion{r.portions === 1 ? "" : "en"}

@@ -202,7 +202,11 @@ try{
  assert.equal(new URL(page.url()).hash,'#/rezepte','A swipe over a tile must not open it');
  await page.waitForFunction(()=>Math.abs(new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.section-track')).transform).m41+document.querySelector('.section-pager').clientWidth+parseFloat(getComputedStyle(document.querySelector('.section-track')).gap))<1);
  const r0=await page.locator('.recipe-card').nth(0).boundingBox(),r1=await page.locator('.recipe-card').nth(1).boundingBox();
- assert.equal(r0.y,r1.y);assert.ok(r1.x>r0.x&&r0.height<190);
+ assert.equal(r0.x,r1.x);assert.equal(r0.width,r1.width);
+ assert.ok(r1.y>=r0.y+r0.height&&r0.height>=64&&r0.height<=70,'Recipes are compact full-width rows');
+ assert.ok(r0.width>=350,'Recipe row uses the available width');
+ const art=await page.locator('.recipe-card .food-art').first().boundingBox();
+ assert.ok(art.width<=52&&art.height<=52,'Icon stays small beside the recipe text');
  await page.screenshot({path:'artifacts/compact-recipes-iphone.png',fullPage:false});
  assert.deepEqual(await page.locator('.recipe-group > h2').allTextContents(), ['A', 'B']);
  const search=page.getByRole('searchbox',{name:'Rezepte durchsuchen'});
