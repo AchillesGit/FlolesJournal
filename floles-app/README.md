@@ -48,11 +48,17 @@ Die automatische Prüfung verwendet Chromium mit mobiler Bildschirmgröße. Ein 
 
 ## Kompakte Listen und Wischbedienung
 
-Der deckende, feste Header zeigt nur Icon, Namen und in Listen die **drei Punkte** für Aktionen. Untertitel, große Listenüberschriften, permanente Such-/Filterleisten und der Aufruftext in jeder Journal-Kachel entfallen. Die drei Punkte öffnen Suche, Jahresfilter, Zurücksetzen und **Neuer Eintrag / Neues Rezept** in einem Dialog. Monatslabels sind klein; Journal-Kacheln richten ihre Höhe am 80-px-Vorschaubild aus. Rezeptkacheln stehen auf dem iPhone in zwei Spalten.
+Der feste Header mit dezentem Glaseffekt zeigt nur Icon, Namen und in Listen die **drei Punkte** für Aktionen. Untertitel, große Listenüberschriften, permanente Such-/Filterleisten und der Aufruftext in jeder Journal-Kachel entfallen. Die drei Punkte öffnen Suche, Jahresfilter, Zurücksetzen und **Neuer Eintrag / Neues Rezept** in einem Dialog. Monatslabels sind klein; Journal-Kacheln richten ihre Höhe am 80-px-Vorschaubild aus. Rezeptkacheln stehen auf dem iPhone in zwei Spalten.
 
 Die untere App-Bar nutzt 44-px-Touchflächen mit reduziertem Abstand zum Home-Indikator. Beim Ziehen folgt die Markierung dem Finger; Loslassen wählt den Bereich. Auch Tastaturpfeile, Pos1 und Ende sind möglich. Auf den drei Hauptansichten lassen sich die Seiten horizontal mit dem Finger verschieben und rasten beim Loslassen ein. Jede Seite hat einen eigenen vertikalen Scrollbereich, sodass auch weit unten im Journal die benachbarte Seite vollständig im Sichtbereich liegt. Abgebrochene/kurze und vertikale Gesten wechseln keinen Bereich; die äußeren Bildschirmränder bleiben für Browsergesten frei. Formulare, Kontextdialoge und Detailgalerien wechseln nicht durch horizontales Wischen. Die Animation respektiert reduzierte Bewegung. Die Umsetzung verwendet Pointer Events und CSS-Transforms ohne zusätzliche Bibliothek und ohne React-Neurendern bei jeder Fingerbewegung.
 
 `npm run test:mobile` prüft echte Chromium-Touch-Eingaben (einschließlich Abbruch, vertikalem Scrollen, App-Bar-Ziehen, Scrollstand und reduzierter Bewegung), kompakte Maße, zwei Rezeptspalten und den weiterhin gezielten Bildabruf. Ein echter iPhone-Test des systemeigenen Statusleistenverhaltens bleibt geräteabhängig.
+
+Die Seiten behalten beim horizontalen Wischen einen 12-px-Zwischenraum. Der Inhalt läuft beim vertikalen Scrollen hinter dem halbtransparenten Header weiter; am Seitenanfang hält ein gemessener Abstand den Inhalt frei von der Kopfzeile. Die aktive App-Bar-Markierung ist auf 78 px begrenzt und vollständig abgerundet. Der braune Fokusrahmen ist ausschließlich in der App-Bar entfernt; andere Bedienelemente behalten ihre Tastaturmarkierung.
+
+Pinch-, Doppeltipp- und Trackpad-Pinch-Zoom der App-Oberfläche werden durch Viewport-Angabe, Touch-Action und einen gezielten Gestenhandler unterbunden. Eingabefelder haben mindestens 16 px Schrift, damit iOS beim Fokussieren nicht automatisch hineinzoomt. Die explizite Bilder-Großansicht und **Bild öffnen** bleiben erhalten. Betriebssystemseitige Vergrößerungshilfen werden dadurch nicht ersetzt oder gesteuert.
+
+Journal-Vorschaubilder und Galeriekacheln zeigen ein Skeleton bis zum fertig geladenen und dekodierten Bild. Schon während der Metadatenanfrage bleibt der Platz stabil; bei Einträgen ohne Bild oder bei Fehlern erscheint stattdessen der ruhige Bildplatzhalter. Abseits des sichtbaren Bereichs werden weiterhin keine zusätzlichen Bildanfragen ausgelöst. Die Skeleton-Animation entfällt bei reduzierter Bewegung.
 
 ## App-Aufbau und Journal-Vorschaubilder
 

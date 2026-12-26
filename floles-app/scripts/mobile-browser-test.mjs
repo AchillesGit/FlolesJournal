@@ -18,6 +18,7 @@ await context.addInitScript(({user,token})=>{
 const previewIds=new Set(),downloads=new Set();let selectedCover=null,fullDownloads=0,newPhoto=null;
 const uploads=[];
 const icon=await readFile(new URL('../public/dog-icon.png',import.meta.url));
+let releaseImage;const firstImageGate=new Promise(resolve=>{releaseImage=resolve;});
 await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
  const req=route.request(),url=new URL(req.url()),path=url.pathname;let body;
  if(path==='/auth/v1/user')body=user;
@@ -49,6 +50,7 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
  else if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST')body={signedURL:'/object/sign/'+path.split('/object/sign/')[1]+'?token=test'};
  else if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET'){
    if(path.includes('/floles-images/'))fullDownloads++;else downloads.add(path);
+   if(path.includes(entries[0].id))await firstImageGate;
    return route.fulfill({status:200,contentType:'image/png',body:icon});
  }else throw Error('Unexpected mocked path: '+path);
  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
@@ -57,8 +59,12 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.goto(base);
  await page.getByRole('heading',{name:'Das Journal',exact:true}).waitFor();
+ await page.locator('.entry-thumbnail').first().locator('.image-skeleton').waitFor();
  await page.locator('.entry-thumbnail img').first().waitFor();
- await page.waitForFunction(()=>{const img=document.querySelector('.entry-thumbnail img');return img?.complete&&img.naturalWidth>0;});
+ await page.locator('.entry-thumbnail').first().locator('.skeleton-image[data-state=loading] .image-skeleton').waitFor();
+ const loadingBox=await page.locator('.entry-thumbnail').first().boundingBox();
+ releaseImage();
+ await page.waitForFunction(()=>{const img=document.querySelector('.entry-thumbnail img');return img?.complete&&img.naturalWidth>0&&img.closest('.skeleton-image')?.dataset.state==='ready';});
  assert.equal(await page.locator('.entry-card').count(),40);
  assert.ok(previewIds.size>0&&previewIds.size<12,'Only nearby cards request metadata');
  assert.ok(downloads.size>0&&downloads.size<12,'Only nearby thumbnails download');assert.equal(fullDownloads,0);
@@ -68,9 +74,16 @@ try{
  const first=await page.locator('.entry-card').first().boundingBox();assert.ok(first.y<105&&first.height<=100);
  assert.equal(await page.locator('.entry-card .read-more').count(),0);
  assert.equal(await page.locator('.app-header small').count(),0);
- assert.equal(await page.locator('.app-header').evaluate(e=>getComputedStyle(e).backdropFilter),'none');
+ assert.ok((await page.locator('.app-header').evaluate(e=>getComputedStyle(e).backdropFilter)).includes('blur'));
+ assert.equal((await page.locator('.entry-thumbnail').first().boundingBox()).height,loadingBox.height);
  assert.ok((await page.locator('.month-group h2').first().boundingBox()).height<=15);
+ const bubble=await page.locator('.app-bar-focus').boundingBox();assert.ok(bubble.width<=80&&bubble.height<=40);
+ assert.equal(await page.locator('.app-bar-focus').evaluate(e=>getComputedStyle(e).borderRadius),'999px');
  await page.screenshot({path:'artifacts/die-floles-journal-iphone.png',fullPage:false});
+ await page.locator('.section-pane').nth(0).evaluate(e=>{e.scrollTop=60;});
+ const under=await page.locator('.entry-card').first().boundingBox();assert.ok(under.y<header.y+header.height&&under.y+under.height>header.y);
+ await page.screenshot({path:'artifacts/glass-header-iphone.png',fullPage:false});
+ await page.locator('.section-pane').nth(0).evaluate(e=>{e.scrollTop=0;});
  const before=previewIds.size;
  await page.locator('.entry-card').nth(30).scrollIntoViewIfNeeded();
  await page.locator('.entry-card').nth(30).locator('img').waitFor();
@@ -111,9 +124,12 @@ try{
    await page.waitForFunction(({name,path})=>location.hash==='#/'+path&&document.querySelector('.section-pager')&&document.querySelector('.app-bar [aria-current=page]')?.textContent===name,{name,path},{timeout:10000});
  }
  await page.getByRole('link',{name:'Journal',exact:true}).click();await active('Journal');
- await drag([290,180],[80,183]);await active('Rezepte');
+ await drag([290,180],[80,183],{midpoint:async()=>{
+   const panes=await page.locator('.section-pane').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right};}));
+   assert.ok(panes[1].left-panes[0].right>=11&&panes[1].left-panes[0].right<=13,'Page spacing remains present while swiping');
+ }});await active('Rezepte');
  assert.equal(new URL(page.url()).hash,'#/rezepte','A swipe over a tile must not open it');
- await page.waitForFunction(()=>Math.abs(new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.section-track')).transform).m41+document.querySelector('.section-pager').clientWidth)<1);
+ await page.waitForFunction(()=>Math.abs(new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.section-track')).transform).m41+document.querySelector('.section-pager').clientWidth+parseFloat(getComputedStyle(document.querySelector('.section-track')).gap))<1);
  const r0=await page.locator('.recipe-card').nth(0).boundingBox(),r1=await page.locator('.recipe-card').nth(1).boundingBox();
  assert.equal(r0.y,r1.y);assert.ok(r1.x>r0.x&&r0.height<190);
  await page.screenshot({path:'artifacts/compact-recipes-iphone.png',fullPage:false});
@@ -128,6 +144,20 @@ try{
    assert.equal(await page.locator('.app-bar [aria-current=page]').innerText(),'Journal');
  }});await active('Einstellungen');
  await page.getByRole('link',{name:'Einstellungen',exact:true}).press('Home');await active('Journal');
+ assert.equal(await page.locator('.app-bar [aria-current=page]').evaluate(e=>getComputedStyle(e).outlineStyle),'none');
+ // The app UI does not zoom, including WebKit's gesture events and touch pinches.
+ assert.ok(await page.locator('meta[name=viewport]').getAttribute('content').then(value=>value.includes('user-scalable=no')));
+ assert.equal(await page.evaluate(()=>{const e=new Event('gesturestart',{bubbles:true,cancelable:true});document.querySelector('.section-pane').dispatchEvent(e);return e.defaultPrevented;}),true);
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:140,y:300,id:1},{x:240,y:300,id:2}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:70,y:300,id:1},{x:310,y:300,id:2}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ assert.equal(await page.evaluate(()=>visualViewport.scale),1);await active('Journal');
+ for(let tap=0;tap<2;tap++){
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:250,y:25,id:1}]});
+   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ }
+ assert.equal(await page.evaluate(()=>visualViewport.scale),1);
+ assert.equal(await page.evaluate(()=>{const e=new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-100});document.querySelector('.section-pane').dispatchEvent(e);return e.defaultPrevented;}),true);
  await page.locator('.section-pane').nth(0).evaluate(e=>{e.scrollTop=1000;});
  await drag([280,180],[80,183]);await active('Rezepte');
  assert.ok(await page.locator('.section-pane').nth(0).evaluate(e=>e.scrollTop>900),'Journal keeps its scroll position');
@@ -149,5 +179,5 @@ try{
 
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
- console.log('Mobile: compact header/cards, two recipe columns, content swipes, cancelled/vertical gestures, bar scrubbing, filters, keyboard/reduced motion and lazy previews passed.');
+ console.log('Mobile: swipe gutters, glass underlap, compact round indicator, no brown focus outline, zoom guard, delayed-image skeleton and existing gestures/CRUD/lazy previews passed.');
 }finally{await browser.close();}

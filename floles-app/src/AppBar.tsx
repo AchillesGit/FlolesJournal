@@ -18,12 +18,20 @@ export function AppBar({ items, index, onNavigate }: { items: Item[]; index: num
     tabs.current!.dataset.focus = String(index);
   }
   useLayoutEffect(reset, [index]);
+  useLayoutEffect(() => {
+    const resize = () => {
+      const slot = tabs.current!.clientWidth / items.length;
+      tabs.current!.style.setProperty('--bar-step', slot+'px');
+      tabs.current!.style.setProperty('--bar-pill-width', Math.min(78, slot-12)+'px');
+    };
+    resize(); const observer = new ResizeObserver(resize); observer.observe(tabs.current!);
+    return () => observer.disconnect();
+  }, [items.length]);
   function finish(event: PointerEvent<HTMLDivElement>) {
     if (dragging.current !== event.pointerId) return;
     const target = position(event.clientX);
     dragging.current = null;
     tabs.current!.dataset.dragging = 'false';
-    tabs.current!.querySelectorAll('a')[target].focus({ preventScroll: true });
     onNavigate(target);
     tabs.current!.style.setProperty('--bar-position', String(target));
   }

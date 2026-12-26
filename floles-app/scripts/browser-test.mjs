@@ -48,6 +48,11 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Bild 1 vergrößern" }).click();
   await page.getByRole("dialog").getByRole("img").waitFor();
+  assert.equal(await page.evaluate(() => {
+    const event = new Event('gesturestart', { bubbles: true, cancelable: true });
+    document.querySelector('.lightbox').dispatchEvent(event);
+    return event.defaultPrevented;
+  }), false);
   await page.getByRole("button", { name: "Schließen", exact: true }).click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Bild 1 löschen" }).click();
