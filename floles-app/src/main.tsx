@@ -657,9 +657,21 @@ function Workspace({
   const recipeView = (
           <>
             <h1 className="sr-only">Lieblingsrezepte</h1>
+            <label className="search recipe-search"><Search size={18} /><input
+              type="search"
+              aria-label="Rezepte durchsuchen"
+              placeholder="Rezept, Zutat oder Tag …"
+              value={search} onChange={event => setSearch(event.target.value)} /></label>
             {filteredRecipes.length ? (
-              <div className="recipe-grid">
-                {filteredRecipes.map((r) => (
+              Object.entries(filteredRecipes.reduce<Record<string, Recipe[]>>((groups, recipe) => {
+                const letter = Array.from(recipe.title.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('de'))[0] || '#';
+                (groups[letter] ??= []).push(recipe);
+                return groups;
+              }, {})).map(([letter, items]) => (
+              <section key={letter} className="month-group recipe-group">
+                <h2>{letter}</h2>
+                <div className="recipe-grid">
+                {items.map((r) => (
                   <a
                     href={"#/rezepte/" + r.id}
                     className="recipe-card"
@@ -689,7 +701,9 @@ function Workspace({
                     </div>
                   </a>
                 ))}
-              </div>
+                </div>
+              </section>
+              ))
             ) : (
               <Empty
                 text={
@@ -821,10 +835,10 @@ function Workspace({
           <button className="primary" onClick={() => { setTools(false); action(section === 'journal' ? 'entry' : 'recipe'); }}>
             <Plus size={18} /> {section === 'journal' ? 'Neuer Eintrag' : 'Neues Rezept'}
           </button>
-          <label className="search"><Search size={18} /><input
-            aria-label={section === 'journal' ? 'Journal durchsuchen' : 'Rezepte durchsuchen'}
-            placeholder={section === 'journal' ? 'Eine Erinnerung finden …' : 'Rezept, Zutat oder Tag …'}
-            value={search} onChange={event => setSearch(event.target.value)} /></label>
+          {section === 'journal' && <label className="search"><Search size={18} /><input
+            aria-label="Journal durchsuchen"
+            placeholder="Eine Erinnerung finden …"
+            value={search} onChange={event => setSearch(event.target.value)} /></label>}
           {section === 'journal' && <label>Jahr<select value={year} onChange={event => setYear(event.target.value)}>
             <option value="all">Alle Jahre</option>
             {[...new Set(entries.map(e => e.entry_date.slice(0,4)))].sort().reverse().map(y => <option key={y}>{y}</option>)}
@@ -927,7 +941,6 @@ function RecipeDetails({ recipe: r }: { recipe: Recipe }) {
         <span className="big-food" aria-hidden="true">
           {foodIcons[r.icon]}
         </span>
-        <p className="eyebrow">UNSER LIEBLINGSREZEPT</p>
         <h1>{r.title}</h1>
         <div className="tags">
           {r.tags.map((t, i) => (

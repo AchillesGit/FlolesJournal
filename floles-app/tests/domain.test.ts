@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { scaledAmount, validateEntry, validateRecipe } from '../src/domain';
+import { foodIcons, scaledAmount, validateEntry, validateRecipe } from '../src/domain';
 import { fitDimensions } from '../src/images';
 import { collectPages } from '../src/pagination';
 import { createDemo } from '../src/api';
@@ -45,7 +45,7 @@ describe('dates and amounts remain faithful to source', () => {
     };
     expect(() => validateRecipe(r)).not.toThrow();
     for (const change of [
-      { icon: 16 },
+      { icon: foodIcons.length },
       { portions: 1.5 },
       { ingredients: [{ name: ' ', amountWithUnit: '' }] },
       { steps: [' '] },

@@ -44,9 +44,15 @@ Manifest, Icons einschließlich Apple-Touch-Icon, Standalone-Anzeige und Service
 
 Die automatische Prüfung verwendet Chromium mit mobiler Bildschirmgröße. Ein echter Installations-/Anmeldetest in iOS Safari steht noch aus. Es gibt keine App-Store-Veröffentlichung und keine Offline-Bearbeitung.
 
+## Rezeptliste
+
+Die Rezeptsuche nach Titel, Zutat oder Tag steht dauerhaft über der Liste. Kleine Buchstabenlabels gruppieren die alphabetisch sortierten Rezepte im Stil der Journal-Monatslabels; Umlaute stehen unter ihrem Grundbuchstaben. Die Journalsuche bleibt im Aktionsdialog. Der Zusatz „UNSER LIEBLINGSREZEPT“ entfällt in Rezeptdetails.
+
+Der Icon-Picker enthält 24 Icons (auf schmalen Bildschirmen sechs Zeilen mit je vier Icons). Die Migration `20261226201409_floles_recipe_icons_24.sql` erweitert die Datenbankgrenze auf Index 23 und erhält alle bisherigen Zuordnungen.
+
 ## Kompakte Listen und Wischbedienung
 
-Der feste Header mit dezentem Glaseffekt zeigt nur Icon, Namen und die **drei Punkte** für Aktionen in Listen und Detailansichten. Untertitel, große Listenüberschriften, permanente Such-/Filterleisten und der Aufruftext in jeder Journal-Kachel entfallen. In Listen öffnen die drei Punkte Suche, Jahresfilter, Zurücksetzen und **Neuer Eintrag / Neues Rezept** in einem Dialog. Monatslabels sind klein; Journal-Kacheln richten ihre Höhe am 80-px-Vorschaubild aus. Rezeptkacheln stehen auf dem iPhone in zwei Spalten.
+Der feste Header mit dezentem Glaseffekt zeigt nur Icon, Namen und die **drei Punkte** für Aktionen in Listen und Detailansichten. Untertitel, große Listenüberschriften, permanente Journal-Such-/Filterleisten und der Aufruftext in jeder Journal-Kachel entfallen. Im Journal öffnen die drei Punkte Suche, Jahresfilter, Zurücksetzen und **Neuer Eintrag** in einem Dialog. Bei Rezepten bleibt die Suche oberhalb der Liste sichtbar; die drei Punkte öffnen die übrigen Rezeptaktionen. Monatslabels sind klein; Journal-Kacheln richten ihre Höhe am 80-px-Vorschaubild aus. Rezeptkacheln stehen auf dem iPhone in zwei Spalten.
 
 Die untere App-Bar nutzt 44-px-Touchflächen mit reduziertem Abstand zum Home-Indikator. Beim Ziehen folgt die Markierung dem Finger; Loslassen wählt den Bereich. Auch Tastaturpfeile, Pos1 und Ende sind möglich. Auf den drei Hauptansichten lassen sich die Seiten horizontal mit dem Finger verschieben und rasten beim Loslassen ein. Jede Seite hat einen eigenen vertikalen Scrollbereich, sodass auch weit unten im Journal die benachbarte Seite vollständig im Sichtbereich liegt. Abgebrochene/kurze und vertikale Gesten wechseln keinen Bereich; die äußeren Bildschirmränder bleiben für Browsergesten frei. In der Detailgalerie wechselt ein Wisch das Bild. Die Galerie läuft in beiden Richtungen im Kreis und zeigt beim Ziehen das Nachbarbild. Der Zähler steht neben „Zum Journal“. Antippen vergrößert das Bild. Die Pfeiltasten wechseln das Bild bei Tastaturfokus. Die Animation respektiert reduzierte Bewegung. Die Umsetzung verwendet Pointer Events und CSS-Transforms ohne zusätzliche Bibliothek und ohne React-Neurendern bei jeder Fingerbewegung.
 

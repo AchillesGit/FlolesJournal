@@ -91,6 +91,8 @@ try {
   await page.getByRole("link", { name: "Rezepte", exact: true }).click();
   await page.getByRole('button', { name: 'Rezeptaktionen', exact: true }).click();
   await page.getByRole("button", { name: "Neues Rezept", exact: true }).click();
+  assert.equal(await page.locator('.icon-picker button').count(), 24);
+  await page.getByRole('button', { name: 'Food-Icon 24: 🍪', exact: true }).click();
   await page.getByLabel("Titel", { exact: true }).fill("Apfelsalat");
   await page.getByLabel("kcal im gesamten Rezept").fill("600");
   await page.getByRole("textbox", { name: "Menge Zutat 1" }).fill("200 g");
@@ -103,6 +105,8 @@ try {
     .getByRole("heading", { name: "Apfelsalat", exact: true })
     .waitFor();
   await page.getByText("300 kcal pro Portion", { exact: false }).waitFor();
+  assert.equal(await page.locator('.big-food').innerText(), '🍪');
+  assert.equal(await page.getByText('UNSER LIEBLINGSREZEPT', { exact: true }).count(), 0);
   assert.equal(await page.getByText(/Freitextmengen/).count(), 0);
   await page.getByRole("button", { name: "Mehr Portionen" }).click();
   assert.ok(await page.getByText("300 g", { exact: true }).isVisible());
@@ -112,11 +116,12 @@ try {
   await page.getByRole("button", { name: "Rezept speichern" }).click();
   await page.getByRole("heading", { name: "Apfelsalat mit Zimt" }).waitFor();
   await page.getByRole("link", { name: "Rezepte", exact: true }).click();
+  assert.deepEqual(await page.locator('.recipe-group > h2').allTextContents(), ['A', 'Z']);
   await page.getByRole('button', { name: 'Rezeptaktionen', exact: true }).click();
-  await page
-    .getByRole("textbox", { name: "Rezepte durchsuchen" })
-    .fill("Apfel");
+  assert.equal(await page.getByRole('dialog').getByRole('searchbox').count(), 0);
   await page.getByRole('button', { name: 'Ergebnisse anzeigen', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Rezepte durchsuchen' }).fill('Apfel');
+  assert.deepEqual(await page.locator('.recipe-group > h2').allTextContents(), ['A']);
   assert.equal(await page.locator(".recipe-card").count(), 1);
   await page.getByRole("link", { name: /Apfelsalat mit Zimt/ }).click();
   page.once("dialog", (d) => d.accept());

@@ -54,6 +54,14 @@ export const foodIcons = [
   '🍲',
   '🥘',
   '♨️',
+  '🥗',
+  '🍝',
+  '🌮',
+  '🍛',
+  '🥦',
+  '🍞',
+  '🥞',
+  '🍪',
 ];
 export function scaledAmount(raw: string, from: number, to: number): string {
   // Preserve ranges, fractions and free text rather than inventing a numeric value.

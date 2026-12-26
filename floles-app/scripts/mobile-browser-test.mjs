@@ -8,7 +8,7 @@ const page=await context.newPage();
 const userId='10000000-0000-4000-8000-000000000001';
 const uuid=(prefix,n)=>prefix+'0000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const entries=Array.from({length:40},(_,i)=>({id:uuid('2',i+1),title:'Erinnerung '+(i+1),entry_date:new Date(Date.UTC(2026,2,31-i)).toISOString().slice(0,10),body:'Ein kleiner besonderer Moment.',updated_at:new Date().toISOString(),modified_by:userId}));
-const recipes=Array.from({length:6},(_,i)=>({id:uuid('4',i+1),title:'Rezept '+(i+1),ingredients:[{name:'Zitrone',amountWithUnit:'1'}],steps:['Kochen'],portions:2,kcal:200,icon:i,tags:['Schnell'],created_at:new Date().toISOString()}));
+const recipes=Array.from({length:6},(_,i)=>({id:uuid('4',i+1),title:['Apfelkuchen','Apfelsalat','Avocadopasta','Bananenbrot','Bohnensuppe','Bulgursalat'][i],ingredients:[{name:'Zitrone',amountWithUnit:'1'}],steps:['Kochen'],portions:2,kcal:200,icon:i,tags:['Schnell'],created_at:new Date().toISOString()}));
 const user={id:userId,aud:'authenticated',role:'authenticated',email:'mobile@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()};
 const token=[{alg:'HS256',typ:'JWT'},{sub:userId,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.test';
 await context.addInitScript(({user,token})=>{
@@ -204,6 +204,25 @@ try{
  const r0=await page.locator('.recipe-card').nth(0).boundingBox(),r1=await page.locator('.recipe-card').nth(1).boundingBox();
  assert.equal(r0.y,r1.y);assert.ok(r1.x>r0.x&&r0.height<190);
  await page.screenshot({path:'artifacts/compact-recipes-iphone.png',fullPage:false});
+ assert.deepEqual(await page.locator('.recipe-group > h2').allTextContents(), ['A', 'B']);
+ const search=page.getByRole('searchbox',{name:'Rezepte durchsuchen'});
+ assert.ok(await search.isVisible());
+ assert.ok((await search.boundingBox()).y < r0.y);
+ await search.fill('Bohnen');
+ assert.equal(await page.locator('.recipe-card').count(),1);
+ assert.deepEqual(await page.locator('.recipe-group > h2').allTextContents(), ['B']);
+ await search.fill('kein-treffer');
+ assert.equal(await page.locator('.recipe-group').count(),0);
+ await search.fill('');
+ await page.getByRole('button',{name:'Rezeptaktionen',exact:true}).click();
+ assert.equal(await page.getByRole('dialog').getByRole('searchbox').count(),0);
+ await page.getByRole('button',{name:'Neues Rezept',exact:true}).click();
+ assert.equal(await page.locator('.icon-picker button').count(),24);
+ assert.equal(await page.locator('.icon-picker').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),4);
+ await page.getByRole('button',{name:'Food-Icon 24: 🍪',exact:true}).click();
+ assert.equal(await page.getByRole('button',{name:'Food-Icon 24: 🍪',exact:true}).getAttribute('aria-pressed'),'true');
+ await page.screenshot({path:'artifacts/recipe-icons-iphone.png'});
+ await page.getByRole('button',{name:'Schließen',exact:true}).click();
  await drag([280,180],[263,181]);await active('Rezepte');
  await drag([190,300],[193,130]);await active('Rezepte');
  await drag([280,200],[100,202],{cancel:true});await active('Rezepte');
@@ -229,6 +248,7 @@ try{
  }
  assert.equal(await page.evaluate(()=>visualViewport.scale),1);
  assert.equal(await page.evaluate(()=>{const e=new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-100});document.querySelector('.section-pane').dispatchEvent(e);return e.defaultPrevented;}),true);
+ await page.locator('.section-pane').nth(1).evaluate(e=>{e.scrollTop=0;});
  await page.locator('.section-pane').nth(0).evaluate(e=>{e.scrollTop=1000;});
  await drag([280,180],[80,183]);await active('Rezepte');
  assert.ok(await page.locator('.section-pane').nth(0).evaluate(e=>e.scrollTop>900),'Journal keeps its scroll position');

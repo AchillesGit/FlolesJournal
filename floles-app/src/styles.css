@@ -1227,3 +1227,5 @@ progress {
     transform: none;
   }
 }
+
+.recipe-search { margin: 0 0 12px; }

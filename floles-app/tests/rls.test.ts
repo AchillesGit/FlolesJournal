@@ -19,6 +19,9 @@ test('SQL installs without touching training and enforces membership on DB and S
         'utf8',
       ),
     );
+    await db.exec(await readFile(
+      new URL('../supabase/migrations/20261226201409_floles_recipe_icons_24.sql', import.meta.url), 'utf8',
+    ));
     await db.exec(
       `insert into floles_members values('${alice}',1,'A'),('${bob}',2,'B');`,
     );
@@ -50,6 +53,10 @@ test('SQL installs without touching training and enforces membership on DB and S
     await as(null);
     await expect(db.exec('select * from floles_entries')).rejects.toThrow();
     await as(alice);
+    await db.exec(`insert into floles_recipes(title,ingredients,steps,portions,kcal,icon)
+      values('Cookie','[{"name":"Mehl","amountWithUnit":"100 g"}]',array['Backen'],2,400,23)`);
+    await expect(db.exec('update floles_recipes set icon=24')).rejects.toThrow();
+    await db.exec('delete from floles_recipes');
     await db.exec(
       `insert into floles_entries(id,title,entry_date,body) values('${entry}','Together','2026-01-01','Text');insert into storage.objects(bucket_id,name) values('floles-images','${entry}/${photo}.webp');insert into floles_entry_images(id,entry_id,object_path,position,width,height,bytes) values('${photo}','${entry}','${entry}/${photo}.webp',0,800,600,1000);`,
     );
