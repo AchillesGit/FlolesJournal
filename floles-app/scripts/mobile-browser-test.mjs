@@ -8,6 +8,7 @@ const page=await context.newPage();
 const userId='10000000-0000-4000-8000-000000000001';
 const uuid=(prefix,n)=>prefix+'0000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const entries=Array.from({length:40},(_,i)=>({id:uuid('2',i+1),title:'Erinnerung '+(i+1),entry_date:new Date(Date.UTC(2026,2,31-i)).toISOString().slice(0,10),body:'Ein kleiner besonderer Moment.',updated_at:new Date().toISOString(),modified_by:userId}));
+const recipes=Array.from({length:6},(_,i)=>({id:uuid('4',i+1),title:'Rezept '+(i+1),ingredients:[{name:'Zitrone',amountWithUnit:'1'}],steps:['Kochen'],portions:2,kcal:200,icon:i,tags:['Schnell'],created_at:new Date().toISOString()}));
 const user={id:userId,aud:'authenticated',role:'authenticated',email:'mobile@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()};
 const token=[{alg:'HS256',typ:'JWT'},{sub:userId,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.test';
 await context.addInitScript(({user,token})=>{
@@ -25,7 +26,8 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
    if(req.method()==='PATCH'){body=entries.find(x=>url.searchParams.get('id')==='eq.'+x.id);Object.assign(body,req.postDataJSON());}
    else body=url.searchParams.has('id')?[]:entries;
  }
- else if(path==='/rest/v1/floles_recipes'||path==='/rest/v1/floles_push_subscriptions')body=[];
+ else if(path==='/rest/v1/floles_recipes')body=url.searchParams.has('id')?[]:recipes;
+ else if(path==='/rest/v1/floles_push_subscriptions')body=[];
  else if(path==='/rest/v1/floles_entry_images'){
    if(req.method()==='POST'){
      const input=req.postDataJSON();newPhoto={...input,id:input.object_path.split('/')[1].replace('.webp','')};body=newPhoto;
@@ -61,7 +63,13 @@ try{
  assert.ok(previewIds.size>0&&previewIds.size<12,'Only nearby cards request metadata');
  assert.ok(downloads.size>0&&downloads.size<12,'Only nearby thumbnails download');assert.equal(fullDownloads,0);
  assert.equal(await page.locator('.site-footer').count(),0);
- const nav=await page.locator('.app-bar').boundingBox();assert.ok(nav.y>740&&nav.y+nav.height<=845);
+ const nav=await page.locator('.app-bar').boundingBox();assert.ok(nav.y>790&&nav.y+nav.height<=845&&nav.height<=54);
+ const header=await page.locator('.app-header').boundingBox();assert.ok(header.height<=52);
+ const first=await page.locator('.entry-card').first().boundingBox();assert.ok(first.y<105&&first.height<=100);
+ assert.equal(await page.locator('.entry-card .read-more').count(),0);
+ assert.equal(await page.locator('.app-header small').count(),0);
+ assert.equal(await page.locator('.app-header').evaluate(e=>getComputedStyle(e).backdropFilter),'none');
+ assert.ok((await page.locator('.month-group h2').first().boundingBox()).height<=15);
  await page.screenshot({path:'artifacts/die-floles-journal-iphone.png',fullPage:false});
  const before=previewIds.size;
  await page.locator('.entry-card').nth(30).scrollIntoViewIfNeeded();
@@ -89,7 +97,57 @@ try{
  assert.equal(uploads.length,2);
  assert.ok(uploads[1].path.includes('/floles-thumbnails/'));
  assert.ok(uploads[1].bytes<34000,'Thumbnail including upload form overhead remains small');
+
+ // Actual browser touch input verifies the pager, click suppression and bar scrubbing.
+ const touch=await context.newCDPSession(page);
+ async function drag(from,to,{cancel=false,midpoint}={}){
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:from[0],y:from[1],id:1}]});
+   for(let i=1;i<=10;i++) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:from[0]+(to[0]-from[0])*i/10,y:from[1]+(to[1]-from[1])*i/10,id:1}]});
+   if(midpoint)await midpoint();
+   await touch.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
+ }
+ async function active(name){
+   const path={Journal:'journal',Rezepte:'rezepte',Einstellungen:'einstellungen'}[name];
+   await page.waitForFunction(({name,path})=>location.hash==='#/'+path&&document.querySelector('.section-pager')&&document.querySelector('.app-bar [aria-current=page]')?.textContent===name,{name,path},{timeout:10000});
+ }
+ await page.getByRole('link',{name:'Journal',exact:true}).click();await active('Journal');
+ await drag([290,180],[80,183]);await active('Rezepte');
+ assert.equal(new URL(page.url()).hash,'#/rezepte','A swipe over a tile must not open it');
+ await page.waitForFunction(()=>Math.abs(new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.section-track')).transform).m41+document.querySelector('.section-pager').clientWidth)<1);
+ const r0=await page.locator('.recipe-card').nth(0).boundingBox(),r1=await page.locator('.recipe-card').nth(1).boundingBox();
+ assert.equal(r0.y,r1.y);assert.ok(r1.x>r0.x&&r0.height<190);
+ await page.screenshot({path:'artifacts/compact-recipes-iphone.png',fullPage:false});
+ await drag([280,180],[263,181]);await active('Rezepte');
+ await drag([190,300],[193,130]);await active('Rezepte');
+ await drag([280,200],[100,202],{cancel:true});await active('Rezepte');
+ const bar=await page.locator('.app-bar-tabs').boundingBox();
+ const center=bar.y+bar.height/2;
+ await drag([bar.x+bar.width/2,center],[bar.x+bar.width/6,center]);await active('Journal');
+ await drag([bar.x+bar.width/6,center],[bar.x+bar.width*5/6,center],{midpoint:async()=>{
+   assert.equal(await page.locator('.app-bar-tabs').getAttribute('data-focus'),'2');
+   assert.equal(await page.locator('.app-bar [aria-current=page]').innerText(),'Journal');
+ }});await active('Einstellungen');
+ await page.getByRole('link',{name:'Einstellungen',exact:true}).press('Home');await active('Journal');
+ await page.locator('.section-pane').nth(0).evaluate(e=>{e.scrollTop=1000;});
+ await drag([280,180],[80,183]);await active('Rezepte');
+ assert.ok(await page.locator('.section-pane').nth(0).evaluate(e=>e.scrollTop>900),'Journal keeps its scroll position');
+ assert.equal(await page.locator('.section-pane').nth(1).evaluate(e=>e.scrollTop),0,'Adjacent section has its own scroll position');
+ await page.getByRole('link',{name:'Journal',exact:true}).click();await active('Journal');
+
+ await page.getByRole('button',{name:'Journalaktionen',exact:true}).click();
+ await page.getByRole('textbox',{name:'Journal durchsuchen'}).fill('Erinnerung 40');
+ await page.getByRole('button',{name:'Ergebnisse anzeigen',exact:true}).click();
+ assert.equal(await page.locator('.entry-card').count(),1);
+ await page.getByRole('button',{name:'Journalaktionen',exact:true}).click();
+ await page.getByRole('button',{name:'Zurücksetzen',exact:true}).click();
+ await page.getByRole('button',{name:'Ergebnisse anzeigen',exact:true}).click();
+ assert.equal(await page.locator('.entry-card').count(),40);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await page.locator('.section-track').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
+ await drag([280,180],[80,184]);await active('Rezepte');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
- console.log('Mobile: bottom app bar, settings, first-image lazy loading, no initial gallery downloads, scroll loading, cover selection and name/icon passed.');
+ console.log('Mobile: compact header/cards, two recipe columns, content swipes, cancelled/vertical gestures, bar scrubbing, filters, keyboard/reduced motion and lazy previews passed.');
 }finally{await browser.close();}
