@@ -35,13 +35,14 @@ try {
   await page
     .getByRole("heading", { name: "Unser Testtag", exact: true })
     .waitFor();
+  await page.getByRole("button", { name: "Eintragsaktionen", exact: true }).click();
   await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
   await page
     .getByLabel("Titel", { exact: true })
     .fill("Unser geänderter Testtag");
   await page
     .getByLabel("Bilder hinzufügen", { exact: true })
-    .setInputFiles("public/icon-512.png");
+    .setInputFiles(["public/icon-512.png", "public/icon-192.png"]);
   await page.getByRole("button", { name: "Erinnerung speichern" }).click();
   await page
     .getByRole("heading", { name: "Unser geänderter Testtag" })
@@ -54,11 +55,20 @@ try {
     return event.defaultPrevented;
   }), false);
   await page.getByRole("button", { name: "Schließen", exact: true }).click();
+  const displayed = page.locator(".photo-button img");
+  const original = await displayed.getAttribute("src");
+  await page.getByRole("button", { name: "Nächstes Bild" }).click();
+  assert.notEqual(await displayed.getAttribute("src"), original);
+  assert.equal(await page.getByText("Bild 2 löschen").count(), 0);
+  await page.getByRole("button", { name: "Eintragsaktionen" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Bild 2 löschen" }).click();
+  await page.locator(".gallery-controls").waitFor({ state: "detached" });
+  assert.equal(await displayed.getAttribute("src"), original);
+  await page.getByRole("button", { name: "Eintragsaktionen" }).click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Bild 1 löschen" }).click();
-  await page.waitForFunction(
-    () => document.querySelectorAll(".photo-grid img").length === 0,
-  );
+  await page.locator(".gallery").waitFor({ state: "detached" });
   await page.getByRole("link", { name: "Journal", exact: true }).click();
   await page.getByRole('button', { name: 'Journalaktionen', exact: true }).click();
   await page
@@ -68,7 +78,8 @@ try {
   assert.equal(await page.locator(".entry-card").count(), 1);
   await page.getByRole("link", { name: /Unser geänderter Testtag/ }).click();
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Löschen", exact: true }).click();
+  await page.getByRole("button", { name: "Eintragsaktionen", exact: true }).click();
+  await page.getByRole("button", { name: "Eintrag löschen", exact: true }).click();
   await page
     .getByRole("heading", { name: "Das Journal", exact: true })
     .waitFor();
@@ -87,8 +98,10 @@ try {
     .getByRole("heading", { name: "Apfelsalat", exact: true })
     .waitFor();
   await page.getByText("300 kcal pro Portion", { exact: false }).waitFor();
+  assert.equal(await page.getByText(/Freitextmengen/).count(), 0);
   await page.getByRole("button", { name: "Mehr Portionen" }).click();
   assert.ok(await page.getByText("300 g", { exact: true }).isVisible());
+  await page.getByRole("button", { name: "Rezeptaktionen", exact: true }).click();
   await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
   await page.getByLabel("Titel", { exact: true }).fill("Apfelsalat mit Zimt");
   await page.getByRole("button", { name: "Rezept speichern" }).click();
@@ -102,7 +115,8 @@ try {
   assert.equal(await page.locator(".recipe-card").count(), 1);
   await page.getByRole("link", { name: /Apfelsalat mit Zimt/ }).click();
   page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Löschen", exact: true }).click();
+  await page.getByRole("button", { name: "Rezeptaktionen", exact: true }).click();
+  await page.getByRole("button", { name: "Rezept löschen", exact: true }).click();
   await page
     .getByRole("heading", { name: "Lieblingsrezepte", exact: true })
     .waitFor();

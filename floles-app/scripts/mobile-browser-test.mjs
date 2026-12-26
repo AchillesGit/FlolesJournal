@@ -18,12 +18,14 @@ await context.addInitScript(({user,token})=>{
 const previewIds=new Set(),downloads=new Set();let selectedCover=null,fullDownloads=0,newPhoto=null;
 const uploads=[];
 const icon=await readFile(new URL('../public/dog-icon.png',import.meta.url));
+let releaseEntries;const entriesGate=new Promise(resolve=>{releaseEntries=resolve;});
 let releaseImage;const firstImageGate=new Promise(resolve=>{releaseImage=resolve;});
 await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
  const req=route.request(),url=new URL(req.url()),path=url.pathname;let body;
  if(path==='/auth/v1/user')body=user;
  else if(path==='/rest/v1/floles_members')body=[{user_id:userId,display_name:'Test',slot:1}];
  else if(path==='/rest/v1/floles_entries'){
+   await entriesGate;
    if(req.method()==='PATCH'){body=entries.find(x=>url.searchParams.get('id')==='eq.'+x.id);Object.assign(body,req.postDataJSON());}
    else body=url.searchParams.has('id')?[]:entries;
  }
@@ -58,6 +60,11 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.goto(base);
+ await page.locator('.journal-skeleton .entry-card .image-skeleton.is-loading').first().waitFor();
+ await page.screenshot({path:'artifacts/journal-loading-iphone.png'});
+ const placeholder=await page.locator('.journal-skeleton .entry-card').first().boundingBox();
+ assert.equal(await page.getByText('Ein kleiner Moment …').count(),0);
+ releaseEntries();
  await page.getByRole('heading',{name:'Das Journal',exact:true}).waitFor();
  await page.locator('.entry-thumbnail').first().locator('.image-skeleton').waitFor();
  await page.locator('.entry-thumbnail img').first().waitFor();
@@ -72,6 +79,7 @@ try{
  const nav=await page.locator('.app-bar').boundingBox();assert.ok(nav.y>790&&nav.y+nav.height<=845&&nav.height<=54);
  const header=await page.locator('.app-header').boundingBox();assert.ok(header.height<=52);
  const first=await page.locator('.entry-card').first().boundingBox();assert.ok(first.y<105&&first.height<=100);
+ assert.equal(placeholder.height,first.height);
  assert.equal(await page.locator('.entry-card .read-more').count(),0);
  assert.equal(await page.locator('.app-header small').count(),0);
  assert.ok((await page.locator('.app-header').evaluate(e=>getComputedStyle(e).backdropFilter)).includes('blur'));
@@ -95,11 +103,29 @@ try{
  await page.screenshot({path:'artifacts/die-floles-settings-iphone.png',fullPage:false});
  await page.getByRole('link',{name:'Journal',exact:true}).click();
  await page.locator('.entry-card').first().click();
+ const touch=await context.newCDPSession(page);
+ await page.locator('.photo-button .skeleton-image[data-state=ready]').waitFor();
+ assert.equal(await page.locator('.gallery img').count(),1);
+ assert.ok((await page.locator('.gallery').boundingBox()).y < (await page.locator('.entry-detail h1').boundingBox()).y);
+ await page.screenshot({path:'artifacts/gallery-iphone.png'});
+ await drag([290,200],[80,203]);
+ await page.getByRole('button',{name:'Bild 2 vergrößern'}).waitFor();
+ assert.equal(await page.locator('dialog').count(),0);
+ await page.locator('.photo-button .skeleton-image[data-state=ready]').waitFor();
+ await page.getByRole('button',{name:'Bild 2 vergrößern'}).tap();
+ await page.locator('.lightbox img').waitFor();
+ const box=await page.locator('.lightbox img').boundingBox();
+ await drag([box.x+25,box.y+55],[box.x+box.width-25,box.y+55]);
+ await page.getByRole('heading',{name:'Bild 1 von 2'}).waitFor();
+ await page.getByRole('button',{name:'Schließen',exact:true}).click();
+ await page.getByRole('button',{name:'Bild 1 vergrößern'}).waitFor();
+ await page.getByRole('button',{name:'Eintragsaktionen'}).click();
  await page.getByRole('button',{name:'Bearbeiten',exact:true}).click();
  await page.getByRole('radio',{name:'Bild 2',exact:true}).check();
  await page.getByRole('button',{name:'Erinnerung speichern',exact:true}).click();
  await page.waitForFunction(()=>!document.querySelector('dialog'));
  assert.equal(selectedCover.photo_id,uuid('3',2));
+ await page.getByRole('button',{name:'Eintragsaktionen'}).click();
  await page.getByRole('button',{name:'Bearbeiten',exact:true}).click();
  await page.getByLabel('Bilder hinzufügen',{exact:true}).setInputFiles('public/icon-512.png');
  await page.getByRole('radio',{name:'Neues Bild: icon-512.png',exact:true}).check();
@@ -111,8 +137,6 @@ try{
  assert.ok(uploads[1].path.includes('/floles-thumbnails/'));
  assert.ok(uploads[1].bytes<34000,'Thumbnail including upload form overhead remains small');
 
- // Actual browser touch input verifies the pager, click suppression and bar scrubbing.
- const touch=await context.newCDPSession(page);
  async function drag(from,to,{cancel=false,midpoint}={}){
    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:from[0],y:from[1],id:1}]});
    for(let i=1;i<=10;i++) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:from[0]+(to[0]-from[0])*i/10,y:from[1]+(to[1]-from[1])*i/10,id:1}]});

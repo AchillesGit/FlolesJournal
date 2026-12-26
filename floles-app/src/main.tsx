@@ -49,7 +49,8 @@ import {
 import "./styles.css";
 import { Settings } from './Settings';
 import { AppBar } from './AppBar';
-import { SkeletonImage } from './SkeletonImage';
+import { swipeDestination } from './swipe';
+import { ImageSkeleton, SkeletonImage } from './SkeletonImage';
 import { installAppZoomGuard } from './zoom';
 import { SectionPager } from './SectionPager';
 import { PushOnboarding } from './PushOnboarding';
@@ -395,6 +396,13 @@ function App() {
       subscription.unsubscribe();
     };
   }, []);
+  if (checking && route === "/journal")
+    return (
+      <>
+        <AppHeader />
+        <main className="workspace"><JournalSkeleton /></main>
+      </>
+    );
   if (checking)
     return (
       <div className="loading" role="status">
@@ -445,6 +453,18 @@ function App() {
     />
   );
 }
+function AppHeader({ children }: { children?: ReactNode }) {
+  return (
+    <header className="app-header">
+      <a className="brand" href="#/journal" aria-label="Die Floles · Journal">
+        <img src={import.meta.env.BASE_URL+'dog-icon.png'} alt="" width={28} height={28} />
+        <span className="brand-name">Die Floles</span>
+      </a>
+      {children}
+    </header>
+  );
+}
+
 function Workspace({
   backend,
   demo,
@@ -521,8 +541,8 @@ function Workspace({
   }, [backend, userId]);
   useEffect(() => {
     setSearch("");
-    setTools(false);
   }, [route.split("/")[1]]);
+  useEffect(() => setTools(false), [route]);
   useLayoutEffect(() => { window.scrollTo({ top: 0 }); }, [route]);
   useEffect(() => {
     // A notification may focus an already open app whose data is stale.
@@ -590,6 +610,18 @@ function Workspace({
   const sectionIndex = Math.max(0, modules.findIndex(m => m.path === '/'+section));
   const atSections = !id && modules.some(m => m.path === '/'+section);
   const navigateSection = (index: number) => go(modules[index].path);
+  const detailActions = {
+    open: tools,
+    onClose: () => setTools(false),
+    onEdit: () => {
+      if (entry) setEditor({ kind: "entry", item: entry });
+      if (recipe) setEditor({ kind: "recipe", item: recipe });
+    },
+    onDelete: () => {
+      if (entry) void remove("entry", entry);
+      if (recipe) void remove("recipe", recipe);
+    },
+  };
   const journalView = (
           <>
             <h1 className="sr-only">Das Journal</h1>
@@ -695,18 +727,21 @@ function Workspace({
           DEMO · Beispieldaten · Änderungen werden beim Neuladen zurückgesetzt
         </div>
       )}
-      <header className="app-header">
-        <a className="brand" href="#/journal" aria-label="Die Floles · Journal">
-          <img src={import.meta.env.BASE_URL+'dog-icon.png'} alt="" width={28} height={28} />
-          <span className="brand-name">Die Floles</span>
-        </a>
+      <AppHeader>
+        {!loading && allowed && (entry || recipe) && (
+          <button className="icon-btn collection-tools" disabled={busy}
+            aria-label={entry ? "Eintragsaktionen" : "Rezeptaktionen"}
+            aria-haspopup="dialog" onClick={() => setTools(true)}>
+            <Ellipsis size={23} />
+          </button>
+        )}
         {!id && (section === 'journal' || section === 'rezepte') && <button className="icon-btn collection-tools"
           aria-label={section === 'journal' ? 'Journalaktionen' : 'Rezeptaktionen'} aria-haspopup="dialog"
           onClick={() => setTools(true)}><Ellipsis size={23} />
           {(search || (section === 'journal' && year !== 'all')) && <span className="filter-dot" />}
         </button>}
-      </header>
-      <main id="content" className={"workspace"+(atSections ? " section-workspace" : "")} tabIndex={-1}>
+      </AppHeader>
+      <main id="content" className={"workspace"+(atSections && !loading && allowed ? " section-workspace" : "")} tabIndex={-1}>
         <div className="workspace-notices">
         {error && (
           <Notice error>
@@ -729,7 +764,9 @@ function Workspace({
           </Notice>
         )}
         </div>
-        {loading ? (
+        {loading && section === "journal" && !id ? (
+          <JournalSkeleton />
+        ) : loading ? (
           <div className="loading" role="status">
             Ein kleiner Moment …
           </div>
@@ -750,32 +787,21 @@ function Workspace({
               <a href="#/journal">
                 <ArrowLeft size={17} /> Zum Journal
               </a>
-              <div className="actions">
-                <button
-                  disabled={busy}
-                  onClick={() => setEditor({ kind: "entry", item: entry })}
-                >
-                  <PenLine size={16} /> Bearbeiten
-                </button>
-                <button
-                  className="danger"
-                  disabled={busy}
-                  onClick={() => void remove("entry", entry)}
-                >
-                  <Trash2 size={16} /> Löschen
-                </button>
-              </div>
             </div>
             <article className="entry-detail">
-              <p className="eyebrow">{formatDate(entry.entry_date)}</p>
-              <h1>{entry.title}</h1>
-              <div className="story">{entry.body}</div>
               <Gallery
                 key={entry.id}
                 entry={entry}
                 backend={backend}
-                onNotice={setInfo}
+                actions={detailActions}
+                onDeleted={(note) => {
+                  previews.clear();
+                  setInfo(note || "");
+                }}
               />
+              <p className="eyebrow">{formatDate(entry.entry_date)}</p>
+              <h1>{entry.title}</h1>
+              <div className="story">{entry.body}</div>
               <p className="entry-meta">
                 Zuletzt bearbeitet{" "}
                 {new Intl.DateTimeFormat("de-DE").format(
@@ -793,22 +819,8 @@ function Workspace({
               <a href="#/rezepte">
                 <ArrowLeft size={17} /> Zu den Rezepten
               </a>
-              <div className="actions">
-                <button
-                  disabled={busy}
-                  onClick={() => setEditor({ kind: "recipe", item: recipe })}
-                >
-                  <PenLine size={16} /> Bearbeiten
-                </button>
-                <button
-                  className="danger"
-                  disabled={busy}
-                  onClick={() => void remove("recipe", recipe)}
-                >
-                  <Trash2 size={16} /> Löschen
-                </button>
-              </div>
             </div>
+            <DetailActions {...detailActions} title="Rezept" />
             <RecipeDetails key={recipe.id} recipe={recipe} />
           </>
         ) : (
@@ -820,7 +832,7 @@ function Workspace({
         )}
       </main>
       <AppBar items={modules} index={sectionIndex} onNavigate={navigateSection} />
-      {tools && <Modal title={section === 'journal' ? 'Journal' : 'Rezepte'} onClose={() => setTools(false)}>
+      {tools && !id && <Modal title={section === 'journal' ? 'Journal' : 'Rezepte'} onClose={() => setTools(false)}>
         <div className="collection-actions">
           <button className="primary" onClick={() => { setTools(false); action(section === 'journal' ? 'entry' : 'recipe'); }}>
             <Plus size={18} /> {section === 'journal' ? 'Neuer Eintrag' : 'Neues Rezept'}
@@ -888,6 +900,52 @@ function Empty({
     </div>
   );
 }
+function JournalSkeleton() {
+  return (
+    <div role="status" className="journal-skeleton">
+      <span className="sr-only">Journal wird geladen</span>
+      <div className="entry-grid" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, index) => (
+          <div className="entry-card" key={index}>
+            <span className="entry-thumbnail"><ImageSkeleton /></span>
+            <div className="entry-card-copy">
+              <ImageSkeleton />
+              <ImageSkeleton />
+              <ImageSkeleton />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type DetailActionProps = {
+  open: boolean;
+  onClose: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+};
+
+function DetailActions({
+  open, onClose, onEdit, onDelete, title, children, busy = false,
+}: DetailActionProps & { title: string; children?: ReactNode; busy?: boolean }) {
+  if (!open) return null;
+  return (
+    <Modal title={title} onClose={onClose} busy={busy}>
+      <fieldset className="detail-actions" disabled={busy}>
+        <button onClick={() => { onClose(); onEdit(); }}>
+          <PenLine size={17} /> Bearbeiten
+        </button>
+        {children}
+        <button className="danger" onClick={() => { onClose(); onDelete(); }}>
+          <Trash2 size={17} /> {title} löschen
+        </button>
+      </fieldset>
+    </Modal>
+  );
+}
+
 function EntryCard({ entry, previews }: { entry: Entry; previews: PreviewLoader }) {
   return <a className="entry-card" href={'#/journal/'+entry.id}>
     <EntryThumbnail id={entry.id} loader={previews} />
@@ -962,9 +1020,6 @@ function RecipeDetails({ recipe: r }: { recipe: Recipe }) {
             {r.kcal.toLocaleString("de-DE")} kcal im Originalrezept (
             {r.portions} Portionen)
           </p>
-          <small>
-            Freitextmengen, Brüche und Bereiche bleiben unverändert.
-          </small>
         </section>
         <section className="steps">
           <h2>So wird’s gemacht</h2>
@@ -982,25 +1037,55 @@ function RecipeDetails({ recipe: r }: { recipe: Recipe }) {
   );
 }
 function Gallery({
-  entry,
-  backend,
-  onNotice,
+  entry, backend, actions, onDeleted,
 }: {
   entry: Entry;
   backend: Backend;
-  onNotice: (s: string) => void;
+  actions: DetailActionProps;
+  onDeleted: (note: string | void) => void;
 }) {
   const [photos, setPhotos] = useState<Photo[]>([]),
     [error, setError] = useState(""),
-    [selected, setSelected] = useState<number | null>(null),
+    [selected, setSelected] = useState(0),
+    [expanded, setExpanded] = useState(false),
     [busy, setBusy] = useState(false);
+  const index = Math.min(selected, Math.max(0, photos.length - 1));
+  const photo = photos[index];
+  const start = useRef<{ x: number; y: number; at: number } | null>(null);
+  const swiped = useRef(false);
+  const swipe = {
+    onPointerDown(event: React.PointerEvent) {
+      swiped.current = false;
+      start.current = null;
+      if (!event.isPrimary || event.button !== 0 || photos.length < 2) return;
+      if (event.pointerType === 'mouse') event.currentTarget.setPointerCapture(event.pointerId);
+      start.current = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+    },
+    onPointerCancel() { start.current = null; },
+    onPointerUp(event: React.PointerEvent) {
+      const from = start.current;
+      start.current = null;
+      if (!from) return;
+      const dx = event.clientX - from.x;
+      const dy = event.clientY - from.y;
+      const elapsed = event.timeStamp - from.at;
+      swiped.current = Math.hypot(dx, dy) > 10;
+      // Mobile browsers may suppress the click immediately after a flick.
+      if (!swiped.current && event.pointerType === "touch" && elapsed < 400) {
+        setExpanded(true);
+        return;
+      }
+      setSelected(swipeDestination(index, photos.length, dx, dy,
+        event.currentTarget.clientWidth, elapsed));
+    },
+  };
   useEffect(() => {
     let active = true;
     async function load() {
       try {
         const ps = await backend.photos(entry.id);
         if (active) {
-          setPhotos(ps);
+          setPhotos(ps.sort((a, b) => Number(!!b.is_cover) - Number(!!a.is_cover)));
           setError("");
         }
       } catch (e) {
@@ -1014,98 +1099,82 @@ function Gallery({
       clearInterval(timer);
     };
   }, [entry.id, entry.updated_at, backend]);
-  async function remove(p: Photo) {
-    if (!confirm("Dieses Bild wirklich aus dem Eintrag löschen?")) return;
+  async function removePhoto() {
+    if (!confirm(`Bild ${index + 1} wirklich aus dem Eintrag löschen?`)) return;
     setBusy(true);
     try {
-      const note = await backend.deletePhoto(p);
-      if (note) onNotice(note);
-      setPhotos((ps) => ps.filter((x) => x.id !== p.id));
-      setSelected(null);
+      const note = await backend.deletePhoto(photo);
+      onDeleted(note);
+      setError("");
+      setPhotos((ps) => ps.filter((p) => p.id !== photo.id));
+      setSelected(Math.max(0, Math.min(index, photos.length - 2)));
     } catch (e) {
       setError(message(e));
     } finally {
+      actions.onClose();
       setBusy(false);
     }
   }
+  const multiple = photos.length > 1;
+  const position = `Bild ${index + 1} von ${photos.length}`;
+  const alt = `Erinnerung „${entry.title}“, ${position}`;
+  const previous = multiple && (
+    <button disabled={index === 0} aria-label="Vorheriges Bild"
+      onClick={() => setSelected(index - 1)}>
+      <ChevronLeft />
+    </button>
+  );
+  const next = multiple && (
+    <button disabled={index === photos.length - 1} aria-label="Nächstes Bild"
+      onClick={() => setSelected(index + 1)}>
+      <ChevronRight />
+    </button>
+  );
   return (
-    <section className="gallery" aria-label="Bilder zum Eintrag">
+    <>
+      <DetailActions {...actions} title="Eintrag" busy={busy}>
+        {photo && (
+          <button className="danger" onClick={removePhoto}>
+            <Trash2 size={17} /> Bild {index + 1} löschen
+          </button>
+        )}
+      </DetailActions>
       {error && <Notice error>{error}</Notice>}
-      {photos.length > 0 && (
-        <>
-          <h2>
-            Unsere Bilder <small>({photos.length})</small>
-          </h2>
-          <div className="photo-grid">
-            {photos.map((p, i) => (
-              <figure key={p.id}>
-                <button
-                  className="photo-button"
-                  onClick={() => setSelected(i)}
-                  aria-label={`Bild ${i + 1} vergrößern`}
-                >
-                  <SkeletonImage
-                    loading="lazy"
-                    src={p.url}
-                    alt={`Erinnerung „${entry.title}“, Bild ${i + 1}`}
-                    onError={() =>
-                      setError(
-                        "Ein Bild konnte nicht geladen werden. Bitte die Seite erneut öffnen.",
-                      )
-                    }
-                  />
-                </button>
-                <button
-                  className="photo-delete"
-                  disabled={busy}
-                  aria-label={`Bild ${i + 1} löschen`}
-                  onClick={() => void remove(p)}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </figure>
-            ))}
-          </div>
-        </>
-      )}
-      {selected !== null && photos[selected] && (
-        <Modal
-          title={`Bild ${selected + 1} von ${photos.length}`}
-          onClose={() => setSelected(null)}
-        >
-          <div className="lightbox">
-            <img
-              src={photos[selected].url}
-              alt={`Erinnerung „${entry.title}“, Bild ${selected + 1}`}
+      {photo && (
+        <section className="gallery" aria-label="Bilder zum Eintrag">
+          <button className="photo-button" {...swipe}
+            onClick={(event) => {
+              if (!swiped.current || !event.detail) setExpanded(true);
+            }}
+            aria-label={`Bild ${index + 1} vergrößern`}>
+            <SkeletonImage draggable={false} src={photo.url} alt={alt}
+              onError={() => setError("Ein Bild konnte nicht geladen werden. Bitte die Seite erneut öffnen.")}
             />
-            <div className="lightbox-controls">
-              <button
-                disabled={selected === 0}
-                aria-label="Vorheriges Bild"
-                onClick={() => setSelected((i) => i! - 1)}
-              >
-                <ChevronLeft />
-              </button>
-              <a
-                href={photos[selected].url}
-                target="_blank"
-                rel="noreferrer"
-                className="button"
-              >
-                <Download size={18} /> Bild öffnen
-              </a>
-              <button
-                disabled={selected === photos.length - 1}
-                aria-label="Nächstes Bild"
-                onClick={() => setSelected((i) => i! + 1)}
-              >
-                <ChevronRight />
-              </button>
+          </button>
+          {multiple && (
+            <div className="gallery-controls">
+              {previous}
+              <span aria-live="polite">{position}</span>
+              {next}
             </div>
-          </div>
-        </Modal>
+          )}
+          {expanded && (
+            <Modal title={position} onClose={() => setExpanded(false)}>
+              <div className="lightbox">
+                <img {...swipe} draggable={false} src={photo.url} alt={alt} />
+                <div className="lightbox-controls">
+                  {previous}
+                  <a href={photo.url} target="_blank" rel="noreferrer" className="button">
+                    <Download size={18} /> Bild öffnen
+                  </a>
+                  {next}
+                </div>
+              </div>
+            </Modal>
+          )}
+        </section>
       )}
-    </section>
+    </>
   );
 }
 function EntryEditor({
