@@ -1,0 +1,3 @@
+[functions.floles-push]
+# The handler validates user JWTs or the private database dispatch token itself.
+verify_jwt = false

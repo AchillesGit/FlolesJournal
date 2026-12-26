@@ -16,6 +16,7 @@
     "storage:cleanup": "node scripts/cleanup-storage.mjs",
     "test:pwa": "node scripts/pwa-test.mjs",
     "test:invitation": "node scripts/invitation-test.mjs",
+    "test:push": "node scripts/push-browser-test.mjs",
     "test:import-tools": "python3 scripts/test-import-tools.py"
   },
   "dependencies": {

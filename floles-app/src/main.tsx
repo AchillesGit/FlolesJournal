@@ -45,6 +45,8 @@ import {
   type Photo,
 } from "./domain";
 import "./styles.css";
+import { PushSettings } from './PushSettings';
+import { disablePush } from './push';
 
 const demoBackend = createDemo();
 const modules = [
@@ -424,6 +426,7 @@ function App() {
           setDemo(false);
           return;
         }
+        await disablePush(user!);
         const { error } = await supabase!.auth.signOut({ scope: "local" });
         if (error) throw error;
         setUser(null);
@@ -503,6 +506,22 @@ function Workspace({
   useEffect(() => {
     setSearch("");
   }, [route.split("/")[1]]);
+  useEffect(() => {
+    // A notification may focus an already open app whose data is stale.
+    const reload = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const incoming = (event: MessageEvent) => {
+      if (event.data?.type === 'floles-open') {
+        go(event.data.route);
+        void refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', reload);
+    navigator.serviceWorker?.addEventListener('message', incoming);
+    return () => {
+      document.removeEventListener('visibilitychange', reload);
+      navigator.serviceWorker?.removeEventListener('message', incoming);
+    };
+  }, [backend, userId]);
   const parts = route.split("/").filter(Boolean),
     section = parts[0] || "home",
     id = parts[1];
@@ -605,6 +624,7 @@ function Workspace({
         </button>
       </header>
       <main id="content" className="workspace" tabIndex={-1}>
+        {!demo && allowed && userId && <PushSettings userId={userId} />}
         {error && (
           <Notice error>
             {error}{" "}
