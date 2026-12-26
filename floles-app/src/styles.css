@@ -1549,3 +1549,36 @@ form h3 {
 .section-pane { touch-action: pan-y pinch-zoom; }
 .app-bar-tabs a { -webkit-touch-callout: none; }
 .app-bar-tabs[data-dragging="true"] .app-bar-focus { transition: none; }
+
+/* Small breathing room remains visible between pages while dragging. */
+.section-track { --pane-gap: 12px; gap: var(--pane-gap); transform: translate3d(calc(var(--pane-index) * -100% - var(--pane-index) * var(--pane-gap) + var(--drag-x, 0px)), 0, 0); }
+/* Let the scrolling content pass behind the glass, with an initial top inset. */
+.workspace.section-workspace { margin-top: calc(-1 * var(--app-header-height, 49px)); padding-top: 0; }
+.section-pane { padding-top: calc(var(--app-header-height, 49px) + 6px); scroll-padding-top: calc(var(--app-header-height, 49px) + 6px); touch-action: pan-y; }
+.section-pager { touch-action: pan-y; }
+.app-header { background: #faf7f1; isolation: auto; }
+@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  .app-header { background: rgba(250,247,241,.78); backdrop-filter: blur(12px) saturate(115%); -webkit-backdrop-filter: blur(12px) saturate(115%); }
+}
+.app-bar-focus { width: var(--bar-pill-width, 78px); height: 38px; left: calc((var(--bar-step, 120px) - var(--bar-pill-width, 78px)) / 2); top: 3px; bottom: auto; border-radius: 999px; transform: translateX(calc(var(--bar-position, 0) * var(--bar-step, 120px))); border: 0; box-shadow: none; }
+.app-bar a:focus, .app-bar a:focus-visible { outline: none; outline-offset: 0; box-shadow: none; border: 0; }
+/* Pan and swipe normally without zooming the entire app surface. */
+html, body { touch-action: pan-y; }
+input:not([type=radio]):not([type=checkbox]), textarea, select { font-size: 16px; }
+dialog { touch-action: pan-y; }
+dialog:has(.lightbox), .lightbox { touch-action: manipulation; }
+.entry-thumbnail { position: relative; }
+.skeleton-image { display: block; position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: #eee7dd; }
+.skeleton-image > img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 160ms ease; }
+.skeleton-image[data-state=ready] > img { opacity: 1; }
+.entry-thumbnail .skeleton-image { width: 100%; height: 100%; aspect-ratio: auto; }
+.image-skeleton { position: absolute; inset: 0; display: block; background: #eee7dd; overflow: hidden; }
+.image-skeleton.is-loading::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 10%, #fff9ee90 50%, transparent 90%); transform: translateX(-100%); animation: image-shimmer 1.4s ease-in-out infinite; }
+.image-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: #bca88f; }
+@keyframes image-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .image-skeleton.is-loading::after { animation: none; } .skeleton-image > img { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .app-header { background: #faf7f1; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+
+.workspace-notices:empty { display: none; }
+.section-workspace > .workspace-notices:not(:empty) { padding-top: calc(var(--app-header-height, 49px) + 6px); }
+.section-pane { padding-top: var(--pane-top-inset, 55px); scroll-padding-top: var(--pane-top-inset, 55px); }

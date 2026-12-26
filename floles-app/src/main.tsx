@@ -49,6 +49,8 @@ import {
 import "./styles.css";
 import { Settings } from './Settings';
 import { AppBar } from './AppBar';
+import { SkeletonImage } from './SkeletonImage';
+import { installAppZoomGuard } from './zoom';
 import { SectionPager } from './SectionPager';
 import { PushOnboarding } from './PushOnboarding';
 import { EntryThumbnail } from './EntryThumbnail';
@@ -333,6 +335,7 @@ function PasswordRecovery({
   );
 }
 function App() {
+  useEffect(() => installAppZoomGuard(), []);
   const [route, setRoute] = useState(currentRoute),
     [demo, setDemo] = useState(false),
     [user, setUser] = useState<string | null>(null),
@@ -704,6 +707,7 @@ function Workspace({
         </button>}
       </header>
       <main id="content" className={"workspace"+(atSections ? " section-workspace" : "")} tabIndex={-1}>
+        <div className="workspace-notices">
         {error && (
           <Notice error>
             {error}{" "}
@@ -724,6 +728,7 @@ function Workspace({
             </button>
           </Notice>
         )}
+        </div>
         {loading ? (
           <div className="loading" role="status">
             Ein kleiner Moment …
@@ -1039,7 +1044,7 @@ function Gallery({
                   onClick={() => setSelected(i)}
                   aria-label={`Bild ${i + 1} vergrößern`}
                 >
-                  <img
+                  <SkeletonImage
                     loading="lazy"
                     src={p.url}
                     alt={`Erinnerung „${entry.title}“, Bild ${i + 1}`}

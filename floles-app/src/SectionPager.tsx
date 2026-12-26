@@ -14,9 +14,13 @@ export function SectionPager({ index, onNavigate, children }: {
     // Each section scrolls independently inside the viewport. This keeps the
     // adjacent page visible during a swipe even far down a long journal.
     const resize = () => {
+      const header = document.querySelector('.app-header')!.getBoundingClientRect();
+      shell.current!.parentElement!.style.setProperty('--app-header-height', header.height+'px');
       const bar = document.querySelector('.app-bar')!.getBoundingClientRect();
       const visibleBottom = Math.min(bar.top, window.visualViewport?.height || innerHeight);
-      const height = Math.max(1, Math.floor(visibleBottom - shell.current!.getBoundingClientRect().top));
+      const top = shell.current!.getBoundingClientRect().top;
+      shell.current!.style.setProperty('--pane-top-inset', Math.max(0, header.bottom - top)+6+'px');
+      const height = Math.max(1, Math.floor(visibleBottom - top));
       shell.current!.style.height = height + 'px';
     };
     resize();
