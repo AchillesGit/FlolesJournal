@@ -25,6 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Ellipsis,
 } from "lucide-react";
 import {
   configured,
@@ -47,6 +48,8 @@ import {
 } from "./domain";
 import "./styles.css";
 import { Settings } from './Settings';
+import { AppBar } from './AppBar';
+import { SectionPager } from './SectionPager';
 import { PushOnboarding } from './PushOnboarding';
 import { EntryThumbnail } from './EntryThumbnail';
 import { createPreviewLoader, type PreviewLoader } from './thumbnails';
@@ -467,7 +470,8 @@ function Workspace({
     } | null>(null),
     [search, setSearch] = useState(""),
     [year, setYear] = useState("all"),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [tools, setTools] = useState(false);
   const previews = useMemo(() => createPreviewLoader(backend), [backend]);
   const revision = useRef(0);
   async function refresh() {
@@ -514,6 +518,7 @@ function Workspace({
   }, [backend, userId]);
   useEffect(() => {
     setSearch("");
+    setTools(false);
   }, [route.split("/")[1]]);
   useLayoutEffect(() => { window.scrollTo({ top: 0 }); }, [route]);
   useEffect(() => {
@@ -579,98 +584,12 @@ function Workspace({
       .toLocaleLowerCase("de")
       .includes(search.toLocaleLowerCase("de")),
   );
-  return (
-    <>
-      <a
-        className="skip-link"
-        href="#content"
-        onClick={(e) => {
-          e.preventDefault();
-          document.getElementById("content")?.focus();
-        }}
-      >
-        Zum Inhalt
-      </a>
-      {demo && (
-        <div className="demo-bar">
-          DEMO · Beispieldaten · Änderungen werden beim Neuladen zurückgesetzt
-        </div>
-      )}
-      <header className="app-header">
-        <a className="brand" href="#/journal" aria-label="Die Floles · Journal">
-          <img src={import.meta.env.BASE_URL+'dog-icon.png'} alt="" width={40} height={40} />
-          <span className="brand-name">Die Floles<small>UNSER GEMEINSAMER ORT</small></span>
-        </a>
-      </header>
-      <main id="content" className="workspace" tabIndex={-1}>
-        {error && (
-          <Notice error>
-            {error}{" "}
-            <button className="text-btn" onClick={() => void refresh()}>
-              Erneut laden
-            </button>
-          </Notice>
-        )}
-        {info && (
-          <Notice>
-            {info}
-            <button
-              className="icon-btn"
-              aria-label="Hinweis schließen"
-              onClick={() => setInfo("")}
-            >
-              <X size={15} />
-            </button>
-          </Notice>
-        )}
-        {loading ? (
-          <div className="loading" role="status">
-            Ein kleiner Moment …
-          </div>
-        ) : !allowed ? (
-          <div className="empty">
-            <Heart />
-            <h1>Euer privater Bereich</h1>
-            <p>Für dieses Konto fehlt die Freischaltung.</p>
-          </div>
-        ) : section === "einstellungen" ? (
-          <Settings userId={userId} name={userId ? names[userId] || '' : ''} email={email}
-            demo={demo} logout={logout} />
-        ) : section === "journal" && !id ? (
+  const sectionIndex = Math.max(0, modules.findIndex(m => m.path === '/'+section));
+  const atSections = !id && modules.some(m => m.path === '/'+section);
+  const navigateSection = (index: number) => go(modules[index].path);
+  const journalView = (
           <>
-            <PageHeading
-              eyebrow="UNSERE GESCHICHTEN"
-              title="Das Journal"
-              text="Weil aus kleinen Momenten große Erinnerungen werden."
-              onAdd={() => action("entry")}
-              label="Neuer Eintrag"
-            />
-            <div className="filters">
-              <label className="search">
-                <Search size={18} />
-                <input
-                  aria-label="Journal durchsuchen"
-                  placeholder="Eine Erinnerung finden …"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </label>
-              <label className="year-filter">
-                Jahr
-                <select value={year} onChange={(e) => setYear(e.target.value)}>
-                  <option value="all">Alle Jahre</option>
-                  {[...new Set(entries.map((e) => e.entry_date.slice(0, 4)))]
-                    .sort()
-                    .reverse()
-                    .map((y) => (
-                      <option key={y}>{y}</option>
-                    ))}
-                </select>
-              </label>
-              <span className="muted">
-                {filteredEntries.length} Erinnerungen
-              </span>
-            </div>
+            <h1 className="sr-only">Das Journal</h1>
             {filteredEntries.length ? (
               Object.entries(
                 filteredEntries.reduce<Record<string, Entry[]>>((groups, e) => {
@@ -706,6 +625,120 @@ function Workspace({
               />
             )}
           </>
+  );
+  const recipeView = (
+          <>
+            <h1 className="sr-only">Lieblingsrezepte</h1>
+            {filteredRecipes.length ? (
+              <div className="recipe-grid">
+                {filteredRecipes.map((r) => (
+                  <a
+                    href={"#/rezepte/" + r.id}
+                    className="recipe-card"
+                    key={r.id}
+                  >
+                    <div className={"food-art tone-" + (r.icon % 4)}>
+                      <span aria-hidden="true">{foodIcons[r.icon]}</span>
+                    </div>
+                    <div className="recipe-copy">
+                      <div className="tags">
+                        {r.tags.slice(0, 1).map((t, i) => (
+                          <span key={i}>{t}</span>
+                        ))}
+                      </div>
+                      <h2>{r.title}</h2>
+                      <footer>
+                        <span>
+                          {r.portions} Portion{r.portions === 1 ? "" : "en"}
+                        </span>
+                        <span>
+                          {Math.round(r.kcal / r.portions).toLocaleString(
+                            "de-DE",
+                          )}{" "}
+                          kcal / Portion
+                        </span>
+                      </footer>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <Empty
+                text={
+                  recipes.length
+                    ? "Kein Rezept passt zu deiner Suche."
+                    : "Platz für unser erstes Lieblingsrezept."
+                }
+                onAdd={() => action("recipe")}
+                label="Rezept hinzufügen"
+              />
+            )}
+          </>
+  );
+  return (
+    <>
+      <a
+        className="skip-link"
+        href="#content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("content")?.focus();
+        }}
+      >
+        Zum Inhalt
+      </a>
+      {demo && (
+        <div className="demo-bar">
+          DEMO · Beispieldaten · Änderungen werden beim Neuladen zurückgesetzt
+        </div>
+      )}
+      <header className="app-header">
+        <a className="brand" href="#/journal" aria-label="Die Floles · Journal">
+          <img src={import.meta.env.BASE_URL+'dog-icon.png'} alt="" width={28} height={28} />
+          <span className="brand-name">Die Floles</span>
+        </a>
+        {!id && (section === 'journal' || section === 'rezepte') && <button className="icon-btn collection-tools"
+          aria-label={section === 'journal' ? 'Journalaktionen' : 'Rezeptaktionen'} aria-haspopup="dialog"
+          onClick={() => setTools(true)}><Ellipsis size={23} />
+          {(search || (section === 'journal' && year !== 'all')) && <span className="filter-dot" />}
+        </button>}
+      </header>
+      <main id="content" className={"workspace"+(atSections ? " section-workspace" : "")} tabIndex={-1}>
+        {error && (
+          <Notice error>
+            {error}{" "}
+            <button className="text-btn" onClick={() => void refresh()}>
+              Erneut laden
+            </button>
+          </Notice>
+        )}
+        {info && (
+          <Notice>
+            {info}
+            <button
+              className="icon-btn"
+              aria-label="Hinweis schließen"
+              onClick={() => setInfo("")}
+            >
+              <X size={15} />
+            </button>
+          </Notice>
+        )}
+        {loading ? (
+          <div className="loading" role="status">
+            Ein kleiner Moment …
+          </div>
+        ) : !allowed ? (
+          <div className="empty">
+            <Heart />
+            <h1>Euer privater Bereich</h1>
+            <p>Für dieses Konto fehlt die Freischaltung.</p>
+          </div>
+        ) : atSections ? (
+          <SectionPager index={sectionIndex} onNavigate={navigateSection}>
+            {[journalView, recipeView, <Settings userId={userId} name={userId ? names[userId] || '' : ''}
+              email={email} demo={demo} logout={logout} />]}
+          </SectionPager>
         ) : entry ? (
           <>
             <div className="detail-top">
@@ -749,72 +782,6 @@ function Workspace({
               </p>
             </article>
           </>
-        ) : section === "rezepte" && !id ? (
-          <>
-            <PageHeading
-              eyebrow="AUS UNSERER KÜCHE"
-              title="Lieblingsrezepte"
-              text="Gesammelt, gekocht und für gut befunden."
-              onAdd={() => action("recipe")}
-              label="Neues Rezept"
-            />
-            <div className="filters">
-              <label className="search">
-                <Search size={18} />
-                <input
-                  aria-label="Rezepte durchsuchen"
-                  placeholder="Nach Rezept, Zutat oder Tag suchen …"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </label>
-              <span className="muted">{filteredRecipes.length} Rezepte</span>
-            </div>
-            {filteredRecipes.length ? (
-              <div className="recipe-grid">
-                {filteredRecipes.map((r) => (
-                  <a
-                    href={"#/rezepte/" + r.id}
-                    className="recipe-card"
-                    key={r.id}
-                  >
-                    <div className={"food-art tone-" + (r.icon % 4)}>
-                      <span aria-hidden="true">{foodIcons[r.icon]}</span>
-                    </div>
-                    <div className="recipe-copy">
-                      <div className="tags">
-                        {r.tags.slice(0, 3).map((t, i) => (
-                          <span key={i}>{t}</span>
-                        ))}
-                      </div>
-                      <h2>{r.title}</h2>
-                      <footer>
-                        <span>
-                          {r.portions} Portion{r.portions === 1 ? "" : "en"}
-                        </span>
-                        <span>
-                          {Math.round(r.kcal / r.portions).toLocaleString(
-                            "de-DE",
-                          )}{" "}
-                          kcal / Portion
-                        </span>
-                      </footer>
-                    </div>
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <Empty
-                text={
-                  recipes.length
-                    ? "Kein Rezept passt zu deiner Suche."
-                    : "Platz für unser erstes Lieblingsrezept."
-                }
-                onAdd={() => action("recipe")}
-                label="Rezept hinzufügen"
-              />
-            )}
-          </>
         ) : recipe ? (
           <>
             <div className="detail-top">
@@ -847,13 +814,27 @@ function Workspace({
           />
         )}
       </main>
-      <nav className="app-bar" aria-label="Hauptnavigation">
-        {modules.map(m => <a key={m.path} href={'#'+m.path} onClick={event => { event.preventDefault(); go(m.path); }}
-          className={section === m.path.slice(1) ? 'active' : ''}
-          aria-current={section === m.path.slice(1) ? 'page' : undefined}>
-          <m.icon size={23} strokeWidth={1.7} /><span>{m.label}</span>
-        </a>)}
-      </nav>
+      <AppBar items={modules} index={sectionIndex} onNavigate={navigateSection} />
+      {tools && <Modal title={section === 'journal' ? 'Journal' : 'Rezepte'} onClose={() => setTools(false)}>
+        <div className="collection-actions">
+          <button className="primary" onClick={() => { setTools(false); action(section === 'journal' ? 'entry' : 'recipe'); }}>
+            <Plus size={18} /> {section === 'journal' ? 'Neuer Eintrag' : 'Neues Rezept'}
+          </button>
+          <label className="search"><Search size={18} /><input
+            aria-label={section === 'journal' ? 'Journal durchsuchen' : 'Rezepte durchsuchen'}
+            placeholder={section === 'journal' ? 'Eine Erinnerung finden …' : 'Rezept, Zutat oder Tag …'}
+            value={search} onChange={event => setSearch(event.target.value)} /></label>
+          {section === 'journal' && <label>Jahr<select value={year} onChange={event => setYear(event.target.value)}>
+            <option value="all">Alle Jahre</option>
+            {[...new Set(entries.map(e => e.entry_date.slice(0,4)))].sort().reverse().map(y => <option key={y}>{y}</option>)}
+          </select></label>}
+          <p className="muted">{section === 'journal' ? filteredEntries.length+' Erinnerungen' : filteredRecipes.length+' Rezepte'}</p>
+          <div className="form-actions">
+            <button onClick={() => { setSearch(''); setYear('all'); }}>Zurücksetzen</button>
+            <button onClick={() => setTools(false)}>Ergebnisse anzeigen</button>
+          </div>
+        </div>
+      </Modal>}
       {!demo && allowed && !loading && userId && <PushOnboarding userId={userId} />}
       {editor?.kind === "entry" && (
         <EntryEditor
@@ -882,33 +863,6 @@ function Workspace({
     </>
   );
 }
-function PageHeading({
-  eyebrow,
-  title,
-  text,
-  onAdd,
-  label,
-}: {
-  eyebrow: string;
-  title: string;
-  text: string;
-  onAdd: () => void;
-  label: string;
-}) {
-  return (
-    <div className="page-heading">
-      <div>
-        <p className="eyebrow">{eyebrow}</p>
-        <h1>{title}</h1>
-        <p>{text}</p>
-      </div>
-      <button className="primary" onClick={onAdd}>
-        <Plus size={18} />
-        {label}
-      </button>
-    </div>
-  );
-}
 function Empty({
   text,
   onAdd,
@@ -935,7 +889,6 @@ function EntryCard({ entry, previews }: { entry: Entry; previews: PreviewLoader 
     <div className="entry-card-copy">
       <p className="eyebrow">{formatDate(entry.entry_date)}</p>
       <h3>{entry.title}</h3><p className="excerpt">{entry.body}</p>
-      <span className="read-more">Erinnerung öffnen <ArrowRight size={15} /></span>
     </div>
   </a>;
 }

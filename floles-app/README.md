@@ -46,6 +46,14 @@ Manifest, Icons einschließlich Apple-Touch-Icon, Standalone-Anzeige und Service
 
 Die automatische Prüfung verwendet Chromium mit mobiler Bildschirmgröße. Ein echter Installations-/Anmeldetest in iOS Safari steht noch aus. Es gibt keine App-Store-Veröffentlichung und keine Offline-Bearbeitung.
 
+## Kompakte Listen und Wischbedienung
+
+Der deckende, feste Header zeigt nur Icon, Namen und in Listen die **drei Punkte** für Aktionen. Untertitel, große Listenüberschriften, permanente Such-/Filterleisten und der Aufruftext in jeder Journal-Kachel entfallen. Die drei Punkte öffnen Suche, Jahresfilter, Zurücksetzen und **Neuer Eintrag / Neues Rezept** in einem Dialog. Monatslabels sind klein; Journal-Kacheln richten ihre Höhe am 80-px-Vorschaubild aus. Rezeptkacheln stehen auf dem iPhone in zwei Spalten.
+
+Die untere App-Bar nutzt 44-px-Touchflächen mit reduziertem Abstand zum Home-Indikator. Beim Ziehen folgt die Markierung dem Finger; Loslassen wählt den Bereich. Auch Tastaturpfeile, Pos1 und Ende sind möglich. Auf den drei Hauptansichten lassen sich die Seiten horizontal mit dem Finger verschieben und rasten beim Loslassen ein. Jede Seite hat einen eigenen vertikalen Scrollbereich, sodass auch weit unten im Journal die benachbarte Seite vollständig im Sichtbereich liegt. Abgebrochene/kurze und vertikale Gesten wechseln keinen Bereich; die äußeren Bildschirmränder bleiben für Browsergesten frei. Formulare, Kontextdialoge und Detailgalerien wechseln nicht durch horizontales Wischen. Die Animation respektiert reduzierte Bewegung. Die Umsetzung verwendet Pointer Events und CSS-Transforms ohne zusätzliche Bibliothek und ohne React-Neurendern bei jeder Fingerbewegung.
+
+`npm run test:mobile` prüft echte Chromium-Touch-Eingaben (einschließlich Abbruch, vertikalem Scrollen, App-Bar-Ziehen, Scrollstand und reduzierter Bewegung), kompakte Maße, zwei Rezeptspalten und den weiterhin gezielten Bildabruf. Ein echter iPhone-Test des systemeigenen Statusleistenverhaltens bleibt geräteabhängig.
+
 ## App-Aufbau und Journal-Vorschaubilder
 
 Die App startet direkt im Journal. Die feste App-Bar am unteren Bildschirmrand enthält **Journal**, **Rezepte** und **Einstellungen**; die frühere Startseite und der App-Footer entfallen. Die Einstellungen bündeln Kontoanzeige, Passwortänderung, Mitteilungen, Installationshinweise und Abmelden. Der Name lautet **Die Floles**, das neue Hunde-Icon basiert auf dem gewählten Entwurf A. Manifest-ID, URL, Auth-Speicher und Inhalts-IDs bleiben stabil. iOS kann für das neue Home-Bildschirm-Symbol ein erneutes Hinzufügen der App verlangen.
