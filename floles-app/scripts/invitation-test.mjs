@@ -38,6 +38,7 @@ const token =
   ]
     .map((v) => Buffer.from(JSON.stringify(v)).toString("base64url"))
     .join(".") + ".test-only";
+await context.addInitScript(id => localStorage.setItem(`die-floles-push-intro-v1:${id}`, 'seen'), id);
 let passwordUpdated = false;
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -76,7 +77,7 @@ try {
       token +
       "&refresh_token=test-only&expires_in=3600&token_type=bearer&type=invite",
   );
-  await page.getByRole("heading", { name: "Willkommen bei Floles" }).waitFor();
+  await page.getByRole("heading", { name: "Willkommen bei Die Floles" }).waitFor();
   await page.getByText(user.email, { exact: true }).waitFor();
   await page
     .getByLabel("Neues Passwort", { exact: true })
@@ -94,7 +95,7 @@ try {
     .getByLabel("Passwort wiederholen", { exact: true })
     .fill("Test-only-Password-123!");
   await page.getByRole("button", { name: "Passwort speichern" }).click();
-  await page.getByRole("heading", { name: "Unser Leben." }).waitFor();
+  await page.getByRole("heading", { name: "Das Journal" }).waitFor();
   assert.equal(passwordUpdated, true);
   assert.equal(new URL(page.url()).hash, "#/");
   assert.deepEqual(errors, []);

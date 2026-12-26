@@ -57,3 +57,25 @@ export async function compressImage(file: File): Promise<CompressedImage> {
     bitmap.close();
   }
 }
+
+/** A separate small preview; original journal images keep their existing limits. */
+export async function thumbnailImage(source: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(source);
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw Error('Vorschaubild konnte nicht erstellt werden.');
+    let { width, height } = fitDimensions(bitmap.width, bitmap.height, 320);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      canvas.width = width; canvas.height = height;
+      context.drawImage(bitmap, 0, 0, width, height);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
+        b => b ? resolve(b) : reject(Error('Vorschaubild konnte nicht erstellt werden.')),
+        'image/webp', 0.72 - attempt * 0.08));
+      if (blob.type !== 'image/webp') throw Error('WebP wird nicht unterstützt.');
+      if (blob.size <= 32768) return blob;
+      width = Math.max(1, Math.round(width * 0.8)); height = Math.max(1, Math.round(height * 0.8));
+    }
+    throw Error('Vorschaubild konnte nicht ausreichend verkleinert werden.');
+  } finally { bitmap.close(); }
+}

@@ -34,10 +34,10 @@ try {
         );
       checked++;
       if (apply) {
-        const { error } = await client.storage
-          .from("floles-images")
-          .remove([item.object_path]);
-        if (error) throw Error("Speicherdatei konnte nicht entfernt werden.");
+        for (const bucket of ['floles-images', 'floles-thumbnails']) {
+          const { error } = await client.storage.from(bucket).remove([item.object_path]);
+          if (error) throw Error('Speicherdatei konnte nicht entfernt werden.');
+        }
         const { error: deleteError } = await client
           .from("floles_storage_cleanup")
           .delete()

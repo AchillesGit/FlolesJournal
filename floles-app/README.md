@@ -1,4 +1,4 @@
-# Floles
+# Die Floles
 
 Gemeinsames Journal und Rezeptbuch für Dennis und Jule. React, TypeScript, Vite und Supabase; statisch auf GitHub Pages betreibbar. Die alte Angular-App bleibt während der Migration erhalten. Kein Wochenessensplaner.
 
@@ -46,9 +46,23 @@ Manifest, Icons einschließlich Apple-Touch-Icon, Standalone-Anzeige und Service
 
 Die automatische Prüfung verwendet Chromium mit mobiler Bildschirmgröße. Ein echter Installations-/Anmeldetest in iOS Safari steht noch aus. Es gibt keine App-Store-Veröffentlichung und keine Offline-Bearbeitung.
 
+## App-Aufbau und Journal-Vorschaubilder
+
+Die App startet direkt im Journal. Die feste App-Bar am unteren Bildschirmrand enthält **Journal**, **Rezepte** und **Einstellungen**; die frühere Startseite und der App-Footer entfallen. Die Einstellungen bündeln Kontoanzeige, Passwortänderung, Mitteilungen, Installationshinweise und Abmelden. Der Name lautet **Die Floles**, das neue Hunde-Icon basiert auf dem gewählten Entwurf A. Manifest-ID, URL, Auth-Speicher und Inhalts-IDs bleiben stabil. iOS kann für das neue Home-Bildschirm-Symbol ein erneutes Hinzufügen der App verlangen.
+
+Beim ersten unterstützten Start nach Anmeldung erscheint ein eigener Mitteilungshinweis. Erst das Antippen von **Mitteilungen erlauben** ruft die Systemberechtigung auf; **Später** merkt sich die Entscheidung für dieses Konto und Gerät. Bereits aktivierte oder systemseitig gesperrte Mitteilungen lösen keinen neuen Hinweis aus. Die Einstellung bleibt später erreichbar. Auf iPhones wird die Systemabfrage nur in der installierten Home-Bildschirm-App unterstützt.
+
+Jede Journal-Karte lädt erst über `IntersectionObserver`, wenn sie sichtbar wird oder bis zu 100 px davor liegt. Dabei werden nur die Metadaten **eines** Bildes und dessen signierte URL geladen. Höchstens drei Vorschauanfragen laufen gleichzeitig; Ergebnisse und Einträge ohne Bild werden zehn Minuten im begrenzten Sitzungsspeicher gehalten, keine privaten Bilder im Service Worker gespeichert. Beim Wechseln des Kontos wird dieser Sitzungsspeicher verworfen. Das Öffnen des Journals lädt keine Galerien der Einträge.
+
+Standard ist das erste Bild nach Position und ID. Im Eintragseditor lässt sich ein bestehendes oder noch hochzuladendes Bild als **Vorschaubild im Journal** wählen oder die Auswahl auf automatisch zurücksetzen. Die RPC `floles_set_cover` prüft Mitgliedschaft und Bildzugehörigkeit und ändert die Auswahl atomar. Beim Löschen des ausgewählten Bildes greift wieder das erste verbliebene Bild.
+
+Neue Bilduploads erhalten neben der bisherigen komprimierten Datei (max. 1600 px, 350 KiB) eine zusätzliche WebP-Vorschau mit höchstens **320 px und 32 KiB** im eigenen privaten Bucket `floles-thumbnails`. Die Journal-Karte verwendet diese kleine Datei. Vorhandene Bilder werden nicht gesammelt heruntergeladen oder neu hochgeladen: Hier wird vorerst nur die eine vorhandene komprimierte Datei des sichtbaren Eintrags verwendet. Diese bestehenden Vorschauen können deshalb größer als 32 KiB sein. Die bestehende Löschwarteschlange und das Bereinigungswerkzeug entfernen Original und Vorschau zusammen.
+
+Migration: `20261226084219_floles_journal_covers.sql` vor der neuen Oberfläche anwenden. Sie ergänzt ausschließlich Floles-Bildmetadaten, Auswahl-RPC, Indizes und den privaten Vorschau-Bucket mit Mitgliedschaftsschutz. `npm run test:mobile` prüft die untere Navigation, Einstellungen, gezieltes Nachladen beim Scrollen und die Bildauswahl mit gemocktem Backend. `npm run test:push` prüft den ersten Hinweis, **Später**, die explizite Systemabfrage und die spätere Aktivierung in den Einstellungen.
+
 ## Push-Mitteilungen
 
-Beide Mitglieder können unter **Mitteilungen** Push auf jedem Gerät aktivieren oder deaktivieren. Auf dem iPhone ist iOS 16.4+ erforderlich: Floles in Safari über **Teilen → Zum Home-Bildschirm** installieren, von dort öffnen und **Mitteilungen aktivieren** antippen. Die Systemabfrage muss erlaubt werden. Beim Abmelden werden die Mitteilungen dieses Geräts deaktiviert.
+Beide Mitglieder können unter **Einstellungen → Mitteilungen** Push auf jedem Gerät aktivieren oder deaktivieren. Auf dem iPhone ist iOS 16.4+ erforderlich: Floles in Safari über **Teilen → Zum Home-Bildschirm** installieren, von dort öffnen und **Mitteilungen aktivieren** antippen. Die Systemabfrage muss erlaubt werden. Beim Abmelden werden die Mitteilungen dieses Geräts deaktiviert.
 
 Neue und tatsächlich geänderte Journal-Einträge und Rezepte benachrichtigen ausschließlich das andere Mitglied auf dessen angemeldeten Geräten. Der Text nennt den Bearbeiter und den Titel; Antippen öffnet direkt die Detailansicht, gegebenenfalls nach Anmeldung. Auch Bildänderungen werden berücksichtigt; noch ausstehende Nachrichten für denselben Eintrag und Bearbeiter werden bei weiteren Bildern zusammengefasst. Ein unverändert gespeicherter Text löst keine Nachricht aus.
 

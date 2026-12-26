@@ -19,14 +19,14 @@ try {
   const response = await page.goto(base + "#/journal");
   assert.equal(response.status(), 200);
   await page.getByRole("button", { name: "Anmelden", exact: true }).waitFor();
-  assert.equal(await page.title(), "Floles");
+  assert.equal(await page.title(), "Die Floles");
   const manifest = await page.evaluate(
     async () =>
       await (
         await fetch(document.querySelector("link[rel=manifest]").href)
       ).json(),
   );
-  assert.equal(manifest.name, "Floles");
+  assert.equal(manifest.name, "Die Floles");
   assert.equal(manifest.display, "standalone");
   for (const icon of manifest.icons) {
     assert.equal(

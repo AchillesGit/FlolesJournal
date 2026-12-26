@@ -29,6 +29,8 @@ export type Photo = {
   height: number;
   bytes: number;
   url?: string;
+  is_cover?: boolean;
+  thumbnail_ready?: boolean;
 };
 export type EntryInput = Pick<Entry, 'title' | 'entry_date' | 'body'>;
 export type RecipeInput = Pick<

@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Entry, EntryInput, Recipe, RecipeInput, Photo } from './domain';
 import { validateEntry, validateRecipe } from './domain';
-import { compressImage } from './images';
+import { compressImage, thumbnailImage } from './images';
 import { collectPages } from './pagination';
 import { isPublicKey } from './public-config';
 import { isInvitationLink } from './auth-links';
@@ -43,11 +43,10 @@ async function allRows<T extends { id: string }>(
 async function cleanup(paths: string[]) {
   for (let i = 0; i < paths.length; i += 100) {
     const batch = paths.slice(i, i + 100);
-    const { error } = await client()
-      .storage.from('floles-images')
-      .remove(batch);
-    if (error)
-      return 'Gespeichert. Einige Bilddateien warten noch auf die Speicherbereinigung.';
+    for (const bucket of ['floles-images', 'floles-thumbnails']) {
+      const { error } = await client().storage.from(bucket).remove(batch);
+      if (error) return 'Gespeichert. Einige Bilddateien warten noch auf die Speicherbereinigung.';
+    }
     const { error: queueError } = await client()
       .from('floles_storage_cleanup')
       .delete()
@@ -60,11 +59,13 @@ export interface Backend {
   entries(): Promise<Entry[]>;
   recipes(): Promise<Recipe[]>;
   photos(id: string): Promise<Photo[]>;
+  preview(id: string): Promise<Photo | null>;
+  setCoverPhoto(entryId: string, photoId: string | null): Promise<void>;
   saveEntry(data: EntryInput, id?: string): Promise<Entry>;
   saveRecipe(data: RecipeInput, id?: string): Promise<Recipe>;
   deleteEntry(id: string): Promise<string | void>;
   deleteRecipe(id: string): Promise<void>;
-  addPhoto(id: string, file: File, position: number): Promise<void>;
+  addPhoto(id: string, file: File, position: number): Promise<Photo>;
   deletePhoto(photo: Photo): Promise<string | void>;
 }
 async function userId() {
@@ -99,6 +100,23 @@ export const live: Backend = {
         return { ...p, url: data!.signedUrl };
       }),
     );
+  },
+  async preview(id) {
+    // One metadata row and one signed image URL, only when its card approaches view.
+    const { data: photo, error } = await client().from('floles_entry_images')
+      .select('*').eq('entry_id', id).order('is_cover', { ascending: false })
+      .order('position').order('id').limit(1).maybeSingle();
+    fail(error);
+    if (!photo) return null;
+    const { data, error: signedError } = await client().storage
+      .from(photo.thumbnail_ready ? 'floles-thumbnails' : 'floles-images')
+      .createSignedUrl(photo.object_path, 900);
+    fail(signedError);
+    return { ...photo, url: data!.signedUrl } as Photo;
+  },
+  async setCoverPhoto(entryId, photoId) {
+    const { error } = await client().rpc('floles_set_cover', { target_entry: entryId, photo_id: photoId });
+    fail(error);
   },
   async saveEntry(input, id) {
     validateEntry(input);
@@ -147,36 +165,31 @@ export const live: Backend = {
   },
   async addPhoto(id, file, position) {
     const { blob, width, height } = await compressImage(file);
+    const thumb = await thumbnailImage(blob);
     const path = `${id}/${crypto.randomUUID()}.webp`;
-    const { error } = await client()
-      .storage.from('floles-images')
-      .upload(path, blob, { contentType: 'image/webp', upsert: false });
-    fail(error);
-    const { error: metadataError } = await client()
-      .from('floles_entry_images')
-      .insert({
-        entry_id: id,
-        object_path: path,
-        position,
-        width,
-        height,
-        bytes: blob.size,
-      });
-    if (metadataError) {
-      const { error: cleanupError } = await client()
-        .storage.from('floles-images')
-        .remove([path]);
-      if (cleanupError) {
-        const { error: queueError } = await client()
-          .from('floles_storage_cleanup')
-          .insert({ object_path: path });
-        throw Error(
-          queueError
-            ? 'Bild konnte nicht zugeordnet werden. Die Speicherbereinigung muss manuell geprüft werden.'
-            : 'Bild konnte nicht zugeordnet werden. Die Speicherbereinigung ist vorgemerkt.',
-        );
+    try {
+      for (const [bucket, content] of [['floles-images', blob], ['floles-thumbnails', thumb]] as const) {
+        const { error } = await client().storage.from(bucket)
+          .upload(path, content, { contentType: 'image/webp', upsert: false });
+        fail(error);
       }
-      throw Error(metadataError.message);
+      const { data, error } = await client().from('floles_entry_images').insert({
+        entry_id: id, object_path: path, position, width, height, bytes: blob.size,
+        thumbnail_ready: true,
+      }).select().single();
+      fail(error);
+      return data as Photo;
+    } catch (error) {
+      // The INSERT response may be lost after a successful commit. Read back
+      // before cleanup so an uncertain response cannot delete a stored image.
+      const { data: stored, error: lookupError } = await client().from('floles_entry_images')
+        .select('*').eq('object_path', path).maybeSingle();
+      if (stored) return stored as Photo;
+      const { error: queueError } = await client().from('floles_storage_cleanup').insert({ object_path: path });
+      const cleanupNote = lookupError ? 'Uploadstatus unklar.' : await cleanup([path]);
+      if (queueError && cleanupNote)
+        throw Error('Upload nicht abgeschlossen. Die Speicherbereinigung muss geprüft werden.');
+      throw error;
     }
   },
   async deletePhoto(p) {
@@ -232,6 +245,14 @@ export function createDemo(): Backend {
     async photos(id) {
       return photos.filter((p) => p.entry_id === id);
     },
+    async preview(id) {
+      return [...photos].filter(p => p.entry_id === id)
+        .sort((a,b) => Number(!!b.is_cover)-Number(!!a.is_cover) || a.position-b.position || a.id.localeCompare(b.id))[0] || null;
+    },
+    async setCoverPhoto(entryId, photoId) {
+      if (photoId && !photos.some(p => p.id === photoId && p.entry_id === entryId)) throw Error('Bild nicht verfügbar.');
+      photos = photos.map(p => p.entry_id === entryId ? { ...p, is_cover: p.id === photoId } : p);
+    },
     async saveEntry(input, id) {
       validateEntry(input);
       const row = {
@@ -264,7 +285,7 @@ export function createDemo(): Backend {
     },
     async addPhoto(id, file, position) {
       const { blob, width, height } = await compressImage(file);
-      photos.push({
+      const photo: Photo = {
         id: crypto.randomUUID(),
         entry_id: id,
         object_path: 'demo',
@@ -273,7 +294,9 @@ export function createDemo(): Backend {
         height,
         bytes: blob.size,
         url: URL.createObjectURL(blob),
-      });
+      };
+      photos.push(photo);
+      return photo;
     },
     async deletePhoto(photo) {
       URL.revokeObjectURL(photo.url!);
