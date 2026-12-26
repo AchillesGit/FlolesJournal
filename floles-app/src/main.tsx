@@ -490,6 +490,7 @@ function Workspace({
     [tools, setTools] = useState(false);
   const previews = useMemo(() => createPreviewLoader(backend), [backend]);
   const revision = useRef(0);
+  const sectionScrollPositions = useRef([0, 0, 0]);
   async function refresh() {
     const rev = ++revision.current;
     previews.clear();
@@ -775,7 +776,7 @@ function Workspace({
             <p>Für dieses Konto fehlt die Freischaltung.</p>
           </div>
         ) : atSections ? (
-          <SectionPager index={sectionIndex} onNavigate={navigateSection}>
+          <SectionPager index={sectionIndex} onNavigate={navigateSection} scrollPositions={sectionScrollPositions.current}>
             {[journalView, recipeView, <Settings userId={userId} name={userId ? names[userId] || '' : ''}
               email={email} demo={demo} logout={logout} />]}
           </SectionPager>

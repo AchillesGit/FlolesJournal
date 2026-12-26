@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent, type Re
 import { swipeDestination } from './swipe';
 
 type Gesture = { id: number; x: number; y: number; at: number; dx: number; dy: number; locked: boolean };
-export function SectionPager({ index, onNavigate, children }: {
-  index: number; onNavigate: (index: number) => void; children: ReactNode[];
+export function SectionPager({ index, onNavigate, children, scrollPositions }: {
+  index: number; onNavigate: (index: number) => void; children: ReactNode[]; scrollPositions: number[];
 }) {
   const shell = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null), suppressClickUntil = useRef(0);
@@ -35,6 +35,14 @@ export function SectionPager({ index, onNavigate, children }: {
       window.visualViewport?.removeEventListener('resize', resize);
     };
   }, [index]);
+  useLayoutEffect(() => {
+    // The workspace outlives detail routes; its offsets survive this pager's unmount.
+    const panes = Array.from(track.current!.children) as HTMLDivElement[];
+    panes.forEach((pane, i) => { pane.scrollTop = scrollPositions[i] || 0; });
+    return () => {
+      panes.forEach((pane, i) => { scrollPositions[i] = pane.scrollTop; });
+    };
+  }, [scrollPositions]);
   function settle() {
     track.current!.style.transition = '';
     track.current!.style.setProperty('--drag-x', '0px');
