@@ -34,13 +34,13 @@ export function PushOnboarding({ userId }: { userId: string }) {
     <p className="muted">Name und Titel können auf dem Sperrbildschirm erscheinen.
       Die Zustellung erfolgt verschlüsselt über den Push-Dienst deines Geräts.</p>
     {error && <p role="alert">{error}</p>}
-    <button className="primary" disabled={busy} onClick={() => {
+    <button className="primary" disabled={busy} aria-busy={busy} onClick={() => {
       setBusy(true); setError('');
       // Invoke immediately in the tap handler, before any asynchronous work.
       void enablePush(userId).then(dismiss)
         .catch(e => setError(e instanceof Error ? e.message : 'Bitte erneut versuchen.'))
         .finally(() => setBusy(false));
-    }}>{busy ? 'Wird eingerichtet …' : 'Mitteilungen erlauben'}</button>
+    }}>Mitteilungen erlauben</button>
     <button className="text-btn" disabled={busy} onClick={dismiss}>Später</button>
     <small>Du kannst das jederzeit in den Einstellungen ändern.</small>
   </dialog>;

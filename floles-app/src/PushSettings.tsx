@@ -20,14 +20,14 @@ export function PushSettings({ userId }: { userId: string }) {
     <p>Mitteilungen enthalten den Namen und den Titel des Eintrags oder Rezepts und können
       auf dem Sperrbildschirm erscheinen. Die Zustellung erfolgt verschlüsselt über den Push-Dienst deines Geräts.</p>
     {unsupported ? <p>{unsupported}</p> : <>
-      <p>{enabled ? 'Mitteilungen sind auf diesem Gerät aktiviert.' : 'Mitteilungen sind auf diesem Gerät deaktiviert.'}</p>
-      <button type="button" disabled={busy} onClick={() => {
+      {!busy && <p>{enabled ? 'Mitteilungen sind auf diesem Gerät aktiviert.' : 'Mitteilungen sind auf diesem Gerät deaktiviert.'}</p>}
+      <button type="button" disabled={busy} aria-busy={busy} onClick={() => {
         setBusy(true); setError('');
         void (enabled ? disablePush(userId) : enablePush(userId))
           .then(() => setEnabled(!enabled))
           .catch(e => setError(e instanceof Error ? e.message : 'Bitte erneut versuchen.'))
           .finally(() => setBusy(false));
-      }}>{busy ? 'Ein kleiner Moment …' : enabled ? 'Mitteilungen deaktivieren' : 'Mitteilungen aktivieren'}</button>
+      }}>{enabled ? 'Mitteilungen deaktivieren' : 'Mitteilungen aktivieren'}</button>
     </>}
     {error && <p role="alert">{error}</p>}
   </details>;

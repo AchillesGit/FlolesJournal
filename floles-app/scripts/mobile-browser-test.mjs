@@ -19,6 +19,8 @@ const previewIds=new Set(),downloads=new Set();let selectedCover=null,fullDownlo
 const uploads=[];
 const icon=await readFile(new URL('../public/dog-icon.png',import.meta.url));
 let releaseEntries;const entriesGate=new Promise(resolve=>{releaseEntries=resolve;});
+const photoList = Promise.withResolvers();
+const fullImage = Promise.withResolvers();
 let releaseImage;const firstImageGate=new Promise(resolve=>{releaseImage=resolve;});
 await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
  const req=route.request(),url=new URL(req.url()),path=url.pathname;let body;
@@ -41,6 +43,7 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
      previewIds.add(entryId);const n=entries.findIndex(e=>e.id===entryId)+1;
      body=[{id:uuid('3',n),entry_id:entryId,object_path:entryId+'/'+uuid('3',n)+'.webp',position:0,width:800,height:600,bytes:1000,thumbnail_ready:true}];
    }else{
+     await photoList.promise;
      // Only explicitly opening an editor/gallery can request its full photo list.
      body=url.searchParams.has('id')?[]:[0,1].map((n)=>({id:uuid('3',n+1),entry_id:entryId,object_path:entryId+'/'+uuid('3',n+1)+'.webp',position:n,width:800,height:600,bytes:1000}));
    }
@@ -51,7 +54,7 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
  }
  else if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST')body={signedURL:'/object/sign/'+path.split('/object/sign/')[1]+'?token=test'};
  else if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET'){
-   if(path.includes('/floles-images/'))fullDownloads++;else downloads.add(path);
+   if(path.includes('/floles-images/')){fullDownloads++;await fullImage.promise;}else downloads.add(path);
    if(path.includes(entries[0].id))await firstImageGate;
    return route.fulfill({status:200,contentType:'image/png',body:icon});
  }else throw Error('Unexpected mocked path: '+path);
@@ -64,6 +67,14 @@ try{
  await page.screenshot({path:'artifacts/journal-loading-iphone.png'});
  const placeholder=await page.locator('.journal-skeleton .entry-card').first().boundingBox();
  assert.equal(await page.getByText('Ein kleiner Moment …').count(),0);
+ await page.goto(base+'#/journal/'+entries[0].id);
+ await page.locator('.entry-skeleton .gallery-skeleton .is-loading').waitFor();
+ await page.locator('.entry-skeleton .skeleton-copy .is-loading').first().waitFor();
+ assert.equal((await page.locator('main').innerText()).trim(),'');
+ const initialPhoto=await page.locator('.gallery-skeleton').boundingBox();
+ await page.screenshot({path:'artifacts/entry-loading-iphone.png'});
+ await page.goto(base+'#/journal');
+ await page.locator('.journal-skeleton').waitFor();
  releaseEntries();
  await page.getByRole('heading',{name:'Das Journal',exact:true}).waitFor();
  await page.locator('.entry-thumbnail').first().locator('.image-skeleton').waitFor();
@@ -104,6 +115,18 @@ try{
  await page.getByRole('link',{name:'Journal',exact:true}).click();
  await page.locator('.entry-card').first().click();
  const touch=await context.newCDPSession(page);
+ await page.getByRole('heading',{name:entries[0].title,exact:true}).waitFor();
+ const shimmer=page.locator('.gallery-skeleton .is-loading');
+ await shimmer.waitFor();
+ assert.deepEqual(await page.locator('.gallery-skeleton').boundingBox(),initialPhoto);
+ assert.equal(await shimmer.evaluate(el=>getComputedStyle(el,'::after').animationName),'image-shimmer');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await shimmer.evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ photoList.resolve();
+ await page.locator('.photo-button .is-loading').waitFor();
+ assert.deepEqual(await page.locator('.photo-button').boundingBox(),initialPhoto);
+ fullImage.resolve();
  await page.locator('.photo-button .skeleton-image[data-state=ready]').waitFor();
  assert.equal(await page.locator('.gallery img').count(),1);
  assert.ok((await page.locator('.gallery').boundingBox()).y < (await page.locator('.entry-detail h1').boundingBox()).y);

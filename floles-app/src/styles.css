@@ -704,19 +704,24 @@ dialog:has(.detail-actions) {
   overflow: hidden;
   border-radius: 7px;
 }
-.photo-button .skeleton-image {
+.photo-button .skeleton-image,
+.gallery-skeleton .skeleton-image {
   max-height: 52svh;
   pointer-events: none;
 }
-.photo-button .skeleton-image > img {
+.gallery-skeleton .skeleton-image {
+  border-radius: 7px;
+}
+.photo-button .skeleton-image > img,
+.lightbox .skeleton-image > img {
   object-fit: contain;
 }
-.lightbox img {
-  max-width: 100%;
-  max-height: 65vh;
-  display: block;
-  margin: auto;
-  object-fit: contain;
+.lightbox-photo {
+  max-height: 65svh;
+}
+.lightbox-photo .skeleton-image {
+  aspect-ratio: inherit;
+  max-height: 65svh;
 }
 .lightbox-controls {
   display: flex;
@@ -847,7 +852,6 @@ dialog:has(.detail-actions) {
   padding: 0;
   font-size: 12px;
 }
-.loading,
 .empty {
   text-align: center;
   padding: 70px 20px;
@@ -858,9 +862,6 @@ dialog:has(.detail-actions) {
 }
 .empty p {
   margin: 20px 0;
-}
-.loading {
-  min-height: 40vh;
 }
 .login {
   min-height: 100svh;
@@ -1592,4 +1593,64 @@ dialog:has(.lightbox), .lightbox { touch-action: manipulation; }
 .journal-skeleton .entry-card-copy .image-skeleton:nth-child(2) {
   width: 68%;
   height: 16px;
+}
+
+.entry-skeleton .detail-top .image-skeleton,
+.skeleton-copy .image-skeleton,
+.recipe-skeleton .recipe-copy .image-skeleton {
+  position: relative;
+  height: 12px;
+  margin-block: 12px;
+  border-radius: 5px;
+}
+.entry-skeleton .detail-top .image-skeleton {
+  width: 100px;
+}
+.skeleton-copy {
+  padding-block: 1px 18px;
+}
+.skeleton-copy .image-skeleton:first-child {
+  width: 115px;
+  height: 10px;
+}
+.skeleton-copy .image-skeleton:nth-child(2) {
+  width: 70%;
+  height: clamp(30px, 4vw, 46px);
+  margin-block: 20px 36px;
+}
+.skeleton-copy .image-skeleton:last-child,
+.recipe-skeleton .recipe-copy .image-skeleton:last-child {
+  width: 56%;
+}
+.recipe-skeleton {
+  pointer-events: none;
+}
+.recipe-skeleton .food-art {
+  position: relative;
+}
+.recipe-skeleton .food-art .image-skeleton {
+  transform: none;
+}
+button[aria-busy="true"] {
+  position: relative;
+  overflow: hidden;
+}
+button[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: currentColor;
+  animation: image-shimmer 1.4s ease-in-out infinite;
+  transform: translateX(-100%);
+}
+progress {
+  width: 100%;
+  accent-color: var(--sage);
+}
+@media (prefers-reduced-motion: reduce) {
+  button[aria-busy="true"]::after {
+    animation: none;
+    transform: none;
+  }
 }

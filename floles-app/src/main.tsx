@@ -50,7 +50,8 @@ import "./styles.css";
 import { Settings } from './Settings';
 import { AppBar } from './AppBar';
 import { swipeDestination } from './swipe';
-import { ImageSkeleton, SkeletonImage } from './SkeletonImage';
+import { SkeletonImage } from './SkeletonImage';
+import { GallerySkeleton, PageSkeleton } from './PageSkeleton';
 import { installAppZoomGuard } from './zoom';
 import { SectionPager } from './SectionPager';
 import { PushOnboarding } from './PushOnboarding';
@@ -233,8 +234,8 @@ function Login({ onDemo }: { onDemo: () => void }) {
             </label>
             {error && <Notice error>{error}</Notice>}
             {info && <Notice>{info}</Notice>}
-            <button className="primary wide" disabled={busy}>
-              {busy ? "Einen Moment …" : "Anmelden"}
+            <button className="primary wide" disabled={busy} aria-busy={busy}>
+              Anmelden
               <ArrowRight size={18} />
             </button>
             <button
@@ -396,18 +397,12 @@ function App() {
       subscription.unsubscribe();
     };
   }, []);
-  if (checking && route === "/journal")
+  if (checking)
     return (
       <>
         <AppHeader />
-        <main className="workspace"><JournalSkeleton /></main>
+        <main className="workspace"><PageSkeleton route={route} /></main>
       </>
-    );
-  if (checking)
-    return (
-      <div className="loading" role="status">
-        Euer Zuhause wird geöffnet …
-      </div>
     );
   if (recovery && user)
     return (
@@ -764,12 +759,8 @@ function Workspace({
           </Notice>
         )}
         </div>
-        {loading && section === "journal" && !id ? (
-          <JournalSkeleton />
-        ) : loading ? (
-          <div className="loading" role="status">
-            Ein kleiner Moment …
-          </div>
+        {loading ? (
+          <PageSkeleton route={route} />
         ) : !allowed ? (
           <div className="empty">
             <Heart />
@@ -900,26 +891,6 @@ function Empty({
     </div>
   );
 }
-function JournalSkeleton() {
-  return (
-    <div role="status" className="journal-skeleton">
-      <span className="sr-only">Journal wird geladen</span>
-      <div className="entry-grid" aria-hidden="true">
-        {Array.from({ length: 10 }, (_, index) => (
-          <div className="entry-card" key={index}>
-            <span className="entry-thumbnail"><ImageSkeleton /></span>
-            <div className="entry-card-copy">
-              <ImageSkeleton />
-              <ImageSkeleton />
-              <ImageSkeleton />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 type DetailActionProps = {
   open: boolean;
   onClose: () => void;
@@ -1045,6 +1016,7 @@ function Gallery({
   onDeleted: (note: string | void) => void;
 }) {
   const [photos, setPhotos] = useState<Photo[]>([]),
+    [loadingPhotos, setLoadingPhotos] = useState(true),
     [error, setError] = useState(""),
     [selected, setSelected] = useState(0),
     [expanded, setExpanded] = useState(false),
@@ -1090,6 +1062,8 @@ function Gallery({
         }
       } catch (e) {
         if (active) setError(message(e));
+      } finally {
+        if (active) setLoadingPhotos(false);
       }
     }
     void load();
@@ -1140,6 +1114,7 @@ function Gallery({
         )}
       </DetailActions>
       {error && <Notice error>{error}</Notice>}
+      {loadingPhotos && <GallerySkeleton />}
       {photo && (
         <section className="gallery" aria-label="Bilder zum Eintrag">
           <button className="photo-button" {...swipe}
@@ -1161,7 +1136,9 @@ function Gallery({
           {expanded && (
             <Modal title={position} onClose={() => setExpanded(false)}>
               <div className="lightbox">
-                <img {...swipe} draggable={false} src={photo.url} alt={alt} />
+                <div className="lightbox-photo" style={{ aspectRatio: photo.width / photo.height }}>
+                  <SkeletonImage {...swipe} draggable={false} src={photo.url} alt={alt} />
+                </div>
                 <div className="lightbox-controls">
                   {previous}
                   <a href={photo.url} target="_blank" rel="noreferrer" className="button">
@@ -1196,7 +1173,7 @@ function EntryEditor({
     [files, setFiles] = useState<File[]>([]),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [progress, setProgress] = useState(""),
+    [uploadCount, setUploadCount] = useState(0),
     [savedId, setSavedId] = useState(item?.id);
   const [position, setPosition] = useState<number | null>(null);
   const [existingPhotos, setExistingPhotos] = useState<Photo[]>([]);
@@ -1223,20 +1200,17 @@ function EntryEditor({
   }, [item, backend]);
   async function save(e: FormEvent) {
     e.preventDefault();
+    if (busy || position === null) return;
     setError("");
     setBusy(true);
     let remaining = [...files];
-    let next = position ?? 0;
+    setUploadCount(files.length);
+    let next = position;
     let selectedCover = typeof coverChoice === "string" ? coverChoice : null;
     try {
-      if (files.length && position === null)
-        throw Error(
-          "Die vorhandenen Bilder konnten noch nicht geladen werden. Bitte den Eintrag erneut öffnen.",
-        );
       const row = await backend.saveEntry(data, savedId);
       setSavedId(row.id);
       for (let n = 0; n < files.length; n++) {
-        setProgress(`Bild ${n + 1} von ${files.length} wird gespeichert …`);
         const photo = await backend.addPhoto(row.id, files[n], next++);
         setExistingPhotos(ps => [...ps, photo]);
         if (coverChoice === files[n]) { selectedCover = photo.id; setCoverChoice(photo.id); }
@@ -1244,7 +1218,6 @@ function EntryEditor({
         setFiles([...remaining]);
         setPosition(next);
       }
-      if (position === null) throw Error('Bilder werden noch geladen. Bitte erneut speichern.');
       await backend.setCoverPhoto(row.id, selectedCover);
       await onSaved(row);
     } catch (e) {
@@ -1253,7 +1226,7 @@ function EntryEditor({
       );
     } finally {
       setBusy(false);
-      setProgress("");
+      setUploadCount(0);
     }
   }
   return (
@@ -1351,13 +1324,15 @@ function EntryEditor({
           )}
         </fieldset>
         {error && <Notice error>{error}</Notice>}
-        {progress && <Notice>{progress}</Notice>}
+        {uploadCount > 0 && (
+          <progress aria-label="Bilder speichern" max={uploadCount} value={uploadCount - files.length} />
+        )}
         <div className="form-actions">
           <button type="button" disabled={busy} onClick={onClose}>
             Schließen
           </button>
-          <button className="primary" disabled={busy || position === null}>
-            {busy ? "Wird gespeichert …" : "Erinnerung speichern"}
+          <button className="primary" disabled={busy || position === null} aria-busy={busy}>
+            Erinnerung speichern
           </button>
         </div>
       </form>
@@ -1590,8 +1565,8 @@ function RecipeEditor({
           <button type="button" disabled={busy} onClick={onClose}>
             Abbrechen
           </button>
-          <button className="primary" disabled={busy}>
-            {busy ? "Wird gespeichert …" : "Rezept speichern"}
+          <button className="primary" disabled={busy} aria-busy={busy}>
+            Rezept speichern
           </button>
         </div>
       </form>
