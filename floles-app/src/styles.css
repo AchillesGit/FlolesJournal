@@ -1432,3 +1432,6 @@ form h3 {
     transition: none !important;
   }
 }
+.push-settings { margin: 0 0 1.25rem; padding: 1rem; border: 1px solid #dfd4c7; border-radius: 12px; }
+.push-settings summary { cursor: pointer; font-weight: 600; }
+.push-settings p { max-width: 65ch; line-height: 1.5; }
