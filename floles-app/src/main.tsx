@@ -1,5 +1,7 @@
 import {
   useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -9,13 +11,12 @@ import { createRoot } from "react-dom/client";
 import {
   BookOpen,
   Utensils,
-  House,
+  Settings as SettingsIcon,
   Plus,
   Search,
   ArrowLeft,
   ArrowRight,
   Heart,
-  LogOut,
   PenLine,
   Trash2,
   X,
@@ -45,18 +46,21 @@ import {
   type Photo,
 } from "./domain";
 import "./styles.css";
-import { PushSettings } from './PushSettings';
+import { Settings } from './Settings';
+import { PushOnboarding } from './PushOnboarding';
+import { EntryThumbnail } from './EntryThumbnail';
+import { createPreviewLoader, type PreviewLoader } from './thumbnails';
 import { disablePush } from './push';
 
 const demoBackend = createDemo();
 const modules = [
-  { path: "/", label: "Unser Zuhause", icon: House },
   { path: "/journal", label: "Journal", icon: BookOpen },
   { path: "/rezepte", label: "Rezepte", icon: Utensils },
+  { path: "/einstellungen", label: "Einstellungen", icon: SettingsIcon },
 ];
 function currentRoute() {
   const hash = location.hash.slice(1);
-  return hash.startsWith("/") ? hash : "/";
+  return hash.startsWith("/") && hash !== "/" ? hash : "/journal";
 }
 function go(path: string) {
   location.hash = path;
@@ -186,7 +190,7 @@ function Login({ onDemo }: { onDemo: () => void }) {
       </div>
       <section className="login-panel">
         <div className="brand">
-          <Heart size={22} /> Floles<span>UNSER GEMEINSAMER ORT</span>
+          <Heart size={22} /> Die Floles<span>UNSER GEMEINSAMER ORT</span>
         </div>
         <p className="eyebrow">SCHÖN, DASS DU DA BIST</p>
         <h1>
@@ -270,7 +274,7 @@ function PasswordRecovery({
     [busy, setBusy] = useState(false);
   return (
     <main className="recovery">
-      <h1>{invited ? "Willkommen bei Floles" : "Ein neues Passwort"}</h1>
+      <h1>{invited ? "Willkommen bei Die Floles" : "Ein neues Passwort"}</h1>
       <p>
         {invited
           ? "Lege dein Passwort fest, um dein Konto einzurichten."
@@ -420,6 +424,7 @@ function App() {
       backend={demo ? demoBackend : live}
       demo={demo}
       userId={user}
+      email={accountEmail}
       route={route}
       logout={async () => {
         if (demo) {
@@ -438,12 +443,14 @@ function Workspace({
   backend,
   demo,
   userId,
+  email,
   route,
   logout,
 }: {
   backend: Backend;
   demo: boolean;
   userId: string | null;
+  email: string;
   route: string;
   logout: () => Promise<void>;
 }) {
@@ -461,9 +468,11 @@ function Workspace({
     [search, setSearch] = useState(""),
     [year, setYear] = useState("all"),
     [busy, setBusy] = useState(false);
+  const previews = useMemo(() => createPreviewLoader(backend), [backend]);
   const revision = useRef(0);
   async function refresh() {
     const rev = ++revision.current;
+    previews.clear();
     setError("");
     setLoading(true);
     try {
@@ -506,6 +515,7 @@ function Workspace({
   useEffect(() => {
     setSearch("");
   }, [route.split("/")[1]]);
+  useLayoutEffect(() => { window.scrollTo({ top: 0 }); }, [route]);
   useEffect(() => {
     // A notification may focus an already open app whose data is stale.
     const reload = () => { if (document.visibilityState === 'visible') void refresh(); };
@@ -523,7 +533,7 @@ function Workspace({
     };
   }, [backend, userId]);
   const parts = route.split("/").filter(Boolean),
-    section = parts[0] || "home",
+    section = parts[0] || "journal",
     id = parts[1];
   const entry =
     section === "journal" && id ? entries.find((e) => e.id === id) : undefined;
@@ -586,45 +596,13 @@ function Workspace({
           DEMO · Beispieldaten · Änderungen werden beim Neuladen zurückgesetzt
         </div>
       )}
-      <header className="site-header">
-        <a className="brand" href="#/" aria-label="Floles Startseite">
-          <Heart size={24} /> Floles<span>UNSER GEMEINSAMER ORT</span>
+      <header className="app-header">
+        <a className="brand" href="#/journal" aria-label="Die Floles · Journal">
+          <img src={import.meta.env.BASE_URL+'dog-icon.png'} alt="" width={40} height={40} />
+          <span className="brand-name">Die Floles<small>UNSER GEMEINSAMER ORT</small></span>
         </a>
-        <nav aria-label="Hauptnavigation">
-          {modules.map((m) => (
-            <a
-              key={m.path}
-              href={"#" + m.path}
-              className={
-                (m.path === "/" ? section === "home" : route.startsWith(m.path))
-                  ? "active"
-                  : ""
-              }
-              aria-current={
-                (m.path === "/" ? section === "home" : route.startsWith(m.path))
-                  ? "page"
-                  : undefined
-              }
-            >
-              <m.icon size={18} />
-              <span>{m.label}</span>
-            </a>
-          ))}
-        </nav>
-        <button
-          className="icon-btn logout"
-          title="Abmelden"
-          aria-label="Abmelden"
-          disabled={busy}
-          onClick={() => {
-            void logout().catch((e) => setError(message(e)));
-          }}
-        >
-          <LogOut size={20} />
-        </button>
       </header>
       <main id="content" className="workspace" tabIndex={-1}>
-        {!demo && allowed && userId && <PushSettings userId={userId} />}
         {error && (
           <Notice error>
             {error}{" "}
@@ -655,99 +633,9 @@ function Workspace({
             <h1>Euer privater Bereich</h1>
             <p>Für dieses Konto fehlt die Freischaltung.</p>
           </div>
-        ) : section === "home" ? (
-          <>
-            <div className="home-hero">
-              <div>
-                <p className="eyebrow">FÜR DIE MOMENTE, DIE BLEIBEN</p>
-                <h1>
-                  Unser Leben.
-                  <br />
-                  <em>Seite für Seite.</em>
-                </h1>
-                <p>
-                  Die großen Abenteuer und die kleinen Sonntage.
-                  <br />
-                  Hier sammeln wir, was uns glücklich macht.
-                </p>
-                <button className="primary" onClick={() => action("entry")}>
-                  <Plus size={18} /> Erinnerung festhalten
-                </button>
-              </div>
-              <div className="hero-art" aria-hidden="true">
-                <div className="paper back-paper" />
-                <div className="paper front-paper">
-                  <Leaf size={52} strokeWidth={1} />
-                  <span>
-                    all die kleinen
-                    <br />
-                    wunderbaren Dinge
-                  </span>
-                  <small>DU & ICH</small>
-                </div>
-                <span className="hand-note">unser Lieblingsort ♡</span>
-              </div>
-            </div>
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">EIN ORT FÜR UNS</p>
-                <h2>Was möchten wir heute festhalten?</h2>
-              </div>
-            </div>
-            <div className="module-grid">
-              <a href="#/journal" className="module-card rose">
-                <div className="module-icon">
-                  <BookOpen />
-                </div>
-                <small>UNSERE GESCHICHTEN</small>
-                <h2>Das Journal</h2>
-                <p>
-                  Erlebnisse, Gedanken und die Bilder dazu.
-                  <br />
-                  Zum Immer-wieder-Erinnern.
-                </p>
-                <footer>
-                  <span>{entries.length} Erinnerungen</span>
-                  <ArrowRight />
-                </footer>
-              </a>
-              <a href="#/rezepte" className="module-card sage">
-                <div className="module-icon">
-                  <Utensils />
-                </div>
-                <small>AUS UNSERER KÜCHE</small>
-                <h2>Lieblingsrezepte</h2>
-                <p>
-                  Das schmeckt nach Zuhause.
-                  <br />
-                  Unsere Sammlung für jeden Appetit.
-                </p>
-                <footer>
-                  <span>{recipes.length} Rezepte</span>
-                  <ArrowRight />
-                </footer>
-              </a>
-            </div>
-            <div className="section-heading">
-              <h2>Zuletzt in unserem Journal</h2>
-              <a href="#/journal">
-                Alle Erinnerungen <ArrowRight size={16} />
-              </a>
-            </div>
-            {entries.length ? (
-              <div className="entry-grid">
-                {entries.slice(0, 3).map((e) => (
-                  <EntryCard key={e.id} entry={e} />
-                ))}
-              </div>
-            ) : (
-              <Empty
-                text="Unsere erste Seite ist noch unbeschrieben."
-                onAdd={() => action("entry")}
-                label="Erste Erinnerung"
-              />
-            )}
-          </>
+        ) : section === "einstellungen" ? (
+          <Settings userId={userId} name={userId ? names[userId] || '' : ''} email={email}
+            demo={demo} logout={logout} />
         ) : section === "journal" && !id ? (
           <>
             <PageHeading
@@ -801,7 +689,7 @@ function Workspace({
                     </h2>
                     <div className="entry-grid">
                       {items!.map((e) => (
-                        <EntryCard key={e.id} entry={e} />
+                        <EntryCard key={e.id} entry={e} previews={previews} />
                       ))}
                     </div>
                   </section>
@@ -959,9 +847,14 @@ function Workspace({
           />
         )}
       </main>
-      <footer className="site-footer">
-        <Heart size={13} /> Für uns. Für später. Für immer.
-      </footer>
+      <nav className="app-bar" aria-label="Hauptnavigation">
+        {modules.map(m => <a key={m.path} href={'#'+m.path} onClick={event => { event.preventDefault(); go(m.path); }}
+          className={section === m.path.slice(1) ? 'active' : ''}
+          aria-current={section === m.path.slice(1) ? 'page' : undefined}>
+          <m.icon size={23} strokeWidth={1.7} /><span>{m.label}</span>
+        </a>)}
+      </nav>
+      {!demo && allowed && !loading && userId && <PushOnboarding userId={userId} />}
       {editor?.kind === "entry" && (
         <EntryEditor
           item={editor.item as Entry | undefined}
@@ -1036,25 +929,15 @@ function Empty({
     </div>
   );
 }
-function EntryCard({ entry }: { entry: Entry }) {
-  return (
-    <a className="entry-card" href={"#/journal/" + entry.id}>
-      <div className="date-badge">
-        <b>{entry.entry_date.slice(8)}</b>
-        <span>
-          {new Intl.DateTimeFormat("de-DE", { month: "short" }).format(
-            new Date(entry.entry_date + "T12:00:00"),
-          )}
-        </span>
-      </div>
-      <p className="eyebrow">{entry.entry_date.slice(0, 4)} · UNSER JOURNAL</p>
-      <h3>{entry.title}</h3>
-      <p className="excerpt">{entry.body}</p>
-      <span className="read-more">
-        Erinnerung öffnen <ArrowRight size={15} />
-      </span>
-    </a>
-  );
+function EntryCard({ entry, previews }: { entry: Entry; previews: PreviewLoader }) {
+  return <a className="entry-card" href={'#/journal/'+entry.id}>
+    <EntryThumbnail id={entry.id} loader={previews} />
+    <div className="entry-card-copy">
+      <p className="eyebrow">{formatDate(entry.entry_date)}</p>
+      <h3>{entry.title}</h3><p className="excerpt">{entry.body}</p>
+      <span className="read-more">Erinnerung öffnen <ArrowRight size={15} /></span>
+    </div>
+  </a>;
 }
 function RecipeDetails({ recipe: r }: { recipe: Recipe }) {
   const [portions, setPortions] = useState(r.portions);
@@ -1289,14 +1172,19 @@ function EntryEditor({
     [progress, setProgress] = useState(""),
     [savedId, setSavedId] = useState(item?.id);
   const [position, setPosition] = useState<number | null>(null);
+  const [existingPhotos, setExistingPhotos] = useState<Photo[]>([]);
+  const [coverChoice, setCoverChoice] = useState<string | File | null>(null);
   useEffect(() => {
     let active = true;
     if (item)
       backend
         .photos(item.id)
         .then((ps) => {
-          if (active)
+          if (active) {
             setPosition(Math.max(-1, ...ps.map((p) => p.position)) + 1);
+            setExistingPhotos(ps);
+            setCoverChoice(ps.find(p => p.is_cover)?.id || null);
+          }
         })
         .catch((e) => {
           if (active) setError(message(e));
@@ -1312,6 +1200,7 @@ function EntryEditor({
     setBusy(true);
     let remaining = [...files];
     let next = position ?? 0;
+    let selectedCover = typeof coverChoice === "string" ? coverChoice : null;
     try {
       if (files.length && position === null)
         throw Error(
@@ -1321,11 +1210,15 @@ function EntryEditor({
       setSavedId(row.id);
       for (let n = 0; n < files.length; n++) {
         setProgress(`Bild ${n + 1} von ${files.length} wird gespeichert …`);
-        await backend.addPhoto(row.id, files[n], next++);
+        const photo = await backend.addPhoto(row.id, files[n], next++);
+        setExistingPhotos(ps => [...ps, photo]);
+        if (coverChoice === files[n]) { selectedCover = photo.id; setCoverChoice(photo.id); }
         remaining = remaining.slice(1);
         setFiles([...remaining]);
         setPosition(next);
       }
+      if (position === null) throw Error('Bilder werden noch geladen. Bitte erneut speichern.');
+      await backend.setCoverPhoto(row.id, selectedCover);
       await onSaved(row);
     } catch (e) {
       setError(
@@ -1394,6 +1287,21 @@ function EntryEditor({
             Die Bilder werden vor dem Hochladen verkleinert. HEIC bitte auf dem
             iPhone zuerst als JPEG exportieren.
           </small>
+          {(existingPhotos.length > 0 || files.length > 0) && <fieldset className="cover-picker">
+            <legend>Vorschaubild im Journal</legend>
+            <p className="muted">Ohne eigene Auswahl verwenden wir immer das erste Bild.</p>
+            <label><input type="radio" name="journal-cover" checked={coverChoice === null}
+              onChange={() => setCoverChoice(null)} /> Automatisch: erstes Bild</label>
+            {existingPhotos.map((p, index) => <label key={p.id}>
+              <input type="radio" name="journal-cover" checked={coverChoice === p.id}
+                onChange={() => setCoverChoice(p.id)} />
+              {p.url && <img src={p.url} alt="" width={48} height={48} loading="lazy" />} Bild {index + 1}
+            </label>)}
+            {files.map((file, index) => <label key={index}>
+              <input type="radio" name="journal-cover" checked={coverChoice === file}
+                onChange={() => setCoverChoice(file)} /> Neues Bild: {file.name}
+            </label>)}
+          </fieldset>}
           {files.length > 0 && (
             <ul className="file-list">
               {files.map((f, i) => (
@@ -1403,9 +1311,10 @@ function EntryEditor({
                     type="button"
                     className="icon-btn"
                     aria-label={`${f.name} nicht hochladen`}
-                    onClick={() =>
-                      setFiles((fs) => fs.filter((_, n) => n !== i))
-                    }
+                    onClick={() => {
+                      if (coverChoice === f) setCoverChoice(null);
+                      setFiles(fs => fs.filter((_, n) => n !== i));
+                    }}
                   >
                     <X size={15} />
                   </button>
@@ -1420,7 +1329,7 @@ function EntryEditor({
           <button type="button" disabled={busy} onClick={onClose}>
             Schließen
           </button>
-          <button className="primary" disabled={busy}>
+          <button className="primary" disabled={busy || position === null}>
             {busy ? "Wird gespeichert …" : "Erinnerung speichern"}
           </button>
         </div>

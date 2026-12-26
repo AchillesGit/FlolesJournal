@@ -41,7 +41,10 @@ try {
         unsubscribe: async () => { subscription = null; return true; } }),
     } };
     // Browser integration test mocks OS permission and provider registration only.
-    Object.defineProperty(Notification, 'requestPermission', { value: async () => 'granted' });
+    window.__pushPermissionRequests = 0;
+    let permission = 'default';
+    Object.defineProperty(Notification, 'permission', { get: () => permission });
+    Object.defineProperty(Notification, 'requestPermission', { value: async () => { window.__pushPermissionRequests++; permission = 'granted'; return permission; } });
     Object.defineProperty(navigator.serviceWorker, 'register', { value: async () => reg });
     Object.defineProperty(navigator.serviceWorker, 'getRegistration', { value: async () => reg });
     Object.defineProperty(navigator.serviceWorker, 'ready', { value: Promise.resolve(reg) });
@@ -53,14 +56,27 @@ try {
     console.log('Mocked push UI state:', await page.locator('body').innerText(), errors);
     throw error;
   });
+  await page.getByRole('heading', { name: 'Möchtest du Mitteilungen erhalten?' }).waitFor();
+  assert.equal(await page.evaluate(() => window.__pushPermissionRequests), 0);
+  await page.getByRole('button', { name: 'Später', exact: true }).click();
+  await page.reload();
+  await page.getByRole('heading', { name: entry.title, exact: true }).waitFor();
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
   await page.getByText('Mitteilungen', { exact: true }).click();
   await page.getByRole('button', { name: 'Mitteilungen aktivieren', exact: true }).click();
   await page.getByText('Mitteilungen sind auf diesem Gerät aktiviert.', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.__pushPermissionRequests), 1);
   assert.equal(saved.user_id, id);
   assert.equal(saved.endpoint, 'https://web.push.apple.com/test');
   await page.getByRole('button', { name: 'Mitteilungen deaktivieren', exact: true }).click();
   await page.getByText('Mitteilungen sind auf diesem Gerät deaktiviert.', { exact: true }).waitFor();
   assert.equal(deleted, true);
+  await page.evaluate(id => localStorage.removeItem(`die-floles-push-intro-v1:${id}`), id);
+  await page.reload();
+  await page.getByRole('button', { name: 'Mitteilungen erlauben', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.__pushPermissionRequests), 1);
   // Receiving a click on an existing window refreshes data and selects its detail route.
   await page.evaluate(route => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'floles-open', route } })), '/journal/'+entry.id);
   await page.getByRole('heading', { name: entry.title, exact: true }).waitFor();
@@ -71,6 +87,7 @@ try {
   await setup(ios);
   const iphone = await ios.newPage();
   await iphone.goto(base);
+  await iphone.getByRole('link', { name: 'Einstellungen', exact: true }).click();
   await iphone.getByText('Mitteilungen', { exact: true }).click();
   await iphone.getByText(/Auf dem iPhone: In Safari/).waitFor();
   assert.equal(await iphone.getByRole('button', { name: 'Mitteilungen aktivieren', exact: true }).count(), 0);

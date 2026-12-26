@@ -13,7 +13,7 @@ for (let attempt = 0; attempt < 6; attempt++) {
     const response = await fetch(base, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw Error("Pages HTTP " + response.status);
     const html = await response.text();
-    if (!/<title>\s*Floles\s*<\/title>/.test(html))
+    if (!/<title>\s*Die Floles\s*<\/title>/.test(html))
       throw Error("Floles document title missing");
     const script = html.match(/<script[^>]+src="([^"]+)"/);
     if (!script) throw Error("Application script missing");
@@ -34,7 +34,7 @@ for (let attempt = 0; attempt < 6; attempt++) {
     );
     if (!manifestResponse.ok) throw Error("PWA manifest unavailable");
     const manifest = await manifestResponse.json();
-    if (manifest.name !== "Floles" || manifest.display !== "standalone")
+    if (manifest.name !== "Die Floles" || manifest.display !== "standalone")
       throw Error("Invalid Floles PWA manifest");
     console.log(
       "Published Floles document, asset base path and PWA manifest verified: " +

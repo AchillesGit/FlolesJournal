@@ -17,13 +17,13 @@ await mkdir("artifacts", { recursive: true });
 try {
   await page.goto(base);
   await page.getByRole("button", { name: "Demo ansehen" }).click();
-  await page.getByRole("heading", { name: "Unser Leben." }).waitFor();
+  await page.getByRole("heading", { name: "Das Journal" }).waitFor();
   await page.screenshot({
     path: "artifacts/start-desktop.png",
     fullPage: true,
   });
   await page
-    .getByRole("button", { name: "Erinnerung festhalten", exact: true })
+    .getByRole("button", { name: "Neuer Eintrag", exact: true })
     .click();
   await page.getByLabel("Titel", { exact: true }).fill("Unser Testtag");
   await page.getByLabel("Datum", { exact: true }).fill("2026-03-01");
@@ -97,7 +97,7 @@ try {
     .waitFor();
   // Actual browser image compression, dimensions and format; unsupported HEIC fails explicitly.
   const imageResult = await page.evaluate(async () => {
-    const { compressImage } = await import("/src/images.ts");
+    const { compressImage, thumbnailImage } = await import("/src/images.ts");
     const c = document.createElement("canvas");
     c.width = 2400;
     c.height = 1800;
@@ -114,7 +114,18 @@ try {
     } catch {
       unsupported = true;
     }
+    const noise = ctx.createImageData(640, 480);
+    for (let i = 0; i < noise.data.length; i += 4) {
+      noise.data[i] = Math.random() * 256; noise.data[i+1] = Math.random() * 256;
+      noise.data[i+2] = Math.random() * 256; noise.data[i+3] = 255;
+    }
+    c.width = 640; c.height = 480; ctx.putImageData(noise, 0, 0);
+    const noisy = await new Promise(r => c.toBlob(r, 'image/png'));
+    const thumb = await thumbnailImage(noisy);
+    const thumbBitmap = await createImageBitmap(thumb);
+    const thumbWidth = thumbBitmap.width; thumbBitmap.close();
     return {
+      thumbBytes: thumb.size, thumbWidth, thumbType: thumb.type,
       width: compressed.width,
       height: compressed.height,
       type: compressed.blob.type,
@@ -127,8 +138,11 @@ try {
   assert.equal(imageResult.type, "image/webp");
   assert.ok(imageResult.bytes <= 350 * 1024);
   assert.ok(imageResult.unsupported);
+  assert.ok(imageResult.thumbBytes <= 32768);
+  assert.ok(imageResult.thumbWidth <= 320);
+  assert.equal(imageResult.thumbType, 'image/webp');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("link", { name: "Floles Startseite" }).click();
+  await page.getByRole("link", { name: "Die Floles · Journal" }).click();
   if (await page.getByRole("button", { name: "Hinweis schließen" }).count())
     await page.getByRole("button", { name: "Hinweis schließen" }).click();
   await page.screenshot({ path: "artifacts/start-iphone.png", fullPage: true });

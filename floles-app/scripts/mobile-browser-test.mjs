@@ -1,0 +1,95 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const base=process.env.TEST_PRODUCTION_URL || 'http://127.0.0.1:4303/FlolesJournal/';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const page=await context.newPage();
+const userId='10000000-0000-4000-8000-000000000001';
+const uuid=(prefix,n)=>prefix+'0000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const entries=Array.from({length:40},(_,i)=>({id:uuid('2',i+1),title:'Erinnerung '+(i+1),entry_date:new Date(Date.UTC(2026,2,31-i)).toISOString().slice(0,10),body:'Ein kleiner besonderer Moment.',updated_at:new Date().toISOString(),modified_by:userId}));
+const user={id:userId,aud:'authenticated',role:'authenticated',email:'mobile@example.invalid',app_metadata:{},user_metadata:{},created_at:new Date().toISOString()};
+const token=[{alg:'HS256',typ:'JWT'},{sub:userId,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.test';
+await context.addInitScript(({user,token})=>{
+ localStorage.setItem('floles-auth-v1',JSON.stringify({access_token:token,refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user}));
+ localStorage.setItem(`die-floles-push-intro-v1:${user.id}`,'seen');
+},{user,token});
+const previewIds=new Set(),downloads=new Set();let selectedCover=null,fullDownloads=0,newPhoto=null;
+const uploads=[];
+const icon=await readFile(new URL('../public/dog-icon.png',import.meta.url));
+await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
+ const req=route.request(),url=new URL(req.url()),path=url.pathname;let body;
+ if(path==='/auth/v1/user')body=user;
+ else if(path==='/rest/v1/floles_members')body=[{user_id:userId,display_name:'Test',slot:1}];
+ else if(path==='/rest/v1/floles_entries'){
+   if(req.method()==='PATCH'){body=entries.find(x=>url.searchParams.get('id')==='eq.'+x.id);Object.assign(body,req.postDataJSON());}
+   else body=url.searchParams.has('id')?[]:entries;
+ }
+ else if(path==='/rest/v1/floles_recipes'||path==='/rest/v1/floles_push_subscriptions')body=[];
+ else if(path==='/rest/v1/floles_entry_images'){
+   if(req.method()==='POST'){
+     const input=req.postDataJSON();newPhoto={...input,id:input.object_path.split('/')[1].replace('.webp','')};body=newPhoto;
+     return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify(body)});
+   }
+   const entryId=url.searchParams.get('entry_id').replace('eq.','');
+   if(url.searchParams.get('limit')==='1'){
+     previewIds.add(entryId);const n=entries.findIndex(e=>e.id===entryId)+1;
+     body=[{id:uuid('3',n),entry_id:entryId,object_path:entryId+'/'+uuid('3',n)+'.webp',position:0,width:800,height:600,bytes:1000,thumbnail_ready:true}];
+   }else{
+     // Only explicitly opening an editor/gallery can request its full photo list.
+     body=url.searchParams.has('id')?[]:[0,1].map((n)=>({id:uuid('3',n+1),entry_id:entryId,object_path:entryId+'/'+uuid('3',n+1)+'.webp',position:n,width:800,height:600,bytes:1000}));
+   }
+ }
+ else if(path==='/rest/v1/rpc/floles_set_cover'){selectedCover=req.postDataJSON();body=null;}
+ else if(path.startsWith('/storage/v1/object/')&&!path.includes('/sign/')&&req.method()==='POST'){
+   uploads.push({path,bytes:req.postDataBuffer().length});body={Key:path.split('/object/')[1]};
+ }
+ else if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST')body={signedURL:'/object/sign/'+path.split('/object/sign/')[1]+'?token=test'};
+ else if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET'){
+   if(path.includes('/floles-images/'))fullDownloads++;else downloads.add(path);
+   return route.fulfill({status:200,contentType:'image/png',body:icon});
+ }else throw Error('Unexpected mocked path: '+path);
+ await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+try{
+ await page.goto(base);
+ await page.getByRole('heading',{name:'Das Journal',exact:true}).waitFor();
+ await page.locator('.entry-thumbnail img').first().waitFor();
+ await page.waitForFunction(()=>{const img=document.querySelector('.entry-thumbnail img');return img?.complete&&img.naturalWidth>0;});
+ assert.equal(await page.locator('.entry-card').count(),40);
+ assert.ok(previewIds.size>0&&previewIds.size<12,'Only nearby cards request metadata');
+ assert.ok(downloads.size>0&&downloads.size<12,'Only nearby thumbnails download');assert.equal(fullDownloads,0);
+ assert.equal(await page.locator('.site-footer').count(),0);
+ const nav=await page.locator('.app-bar').boundingBox();assert.ok(nav.y>740&&nav.y+nav.height<=845);
+ await page.screenshot({path:'artifacts/die-floles-journal-iphone.png',fullPage:false});
+ const before=previewIds.size;
+ await page.locator('.entry-card').nth(30).scrollIntoViewIfNeeded();
+ await page.locator('.entry-card').nth(30).locator('img').waitFor();
+ assert.ok(previewIds.size>before&&previewIds.size<40,'Scrolling loads more, not all');assert.equal(fullDownloads,0);
+ await page.getByRole('link',{name:'Einstellungen',exact:true}).click();
+ await page.getByRole('heading',{name:'Einstellungen',exact:true}).waitFor();
+ await page.getByText(user.email,{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.scrollY),0,'Switching tabs starts at the top');
+ await page.screenshot({path:'artifacts/die-floles-settings-iphone.png',fullPage:false});
+ await page.getByRole('link',{name:'Journal',exact:true}).click();
+ await page.locator('.entry-card').first().click();
+ await page.getByRole('button',{name:'Bearbeiten',exact:true}).click();
+ await page.getByRole('radio',{name:'Bild 2',exact:true}).check();
+ await page.getByRole('button',{name:'Erinnerung speichern',exact:true}).click();
+ await page.waitForFunction(()=>!document.querySelector('dialog'));
+ assert.equal(selectedCover.photo_id,uuid('3',2));
+ await page.getByRole('button',{name:'Bearbeiten',exact:true}).click();
+ await page.getByLabel('Bilder hinzufügen',{exact:true}).setInputFiles('public/icon-512.png');
+ await page.getByRole('radio',{name:'Neues Bild: icon-512.png',exact:true}).check();
+ await page.getByRole('button',{name:'Erinnerung speichern',exact:true}).click();
+ await page.waitForFunction(()=>!document.querySelector('dialog'));
+ assert.equal(newPhoto.thumbnail_ready,true);
+ assert.equal(selectedCover.photo_id,newPhoto.id);
+ assert.equal(uploads.length,2);
+ assert.ok(uploads[1].path.includes('/floles-thumbnails/'));
+ assert.ok(uploads[1].bytes<34000,'Thumbnail including upload form overhead remains small');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);
+ console.log('Mobile: bottom app bar, settings, first-image lazy loading, no initial gallery downloads, scroll loading, cover selection and name/icon passed.');
+}finally{await browser.close();}

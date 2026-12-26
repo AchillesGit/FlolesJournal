@@ -5,7 +5,7 @@ export function pushSupport(): string | null {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios && !matchMedia('(display-mode: standalone)').matches &&
       !(navigator as Navigator & { standalone?: boolean }).standalone)
-    return 'Auf dem iPhone: In Safari „Teilen → Zum Home-Bildschirm“ wählen und Floles von dort öffnen (iOS 16.4 oder neuer).';
+    return 'Auf dem iPhone: In Safari „Teilen → Zum Home-Bildschirm“ wählen und Die Floles von dort öffnen (iOS 16.4 oder neuer).';
   if (!isSecureContext || !('serviceWorker' in navigator) ||
       !('PushManager' in window) || !('Notification' in window))
     return 'Dieser Browser unterstützt keine Push-Mitteilungen. Bitte einen aktuellen Browser verwenden.';
@@ -33,7 +33,7 @@ export async function enablePush(userId: string) {
   // Called directly from a tap: iOS requires the permission prompt in a user gesture.
   const permission = await Notification.requestPermission();
   if (permission !== 'granted')
-    throw Error('Mitteilungen sind nicht erlaubt. Du kannst sie in den iPhone-Einstellungen für Floles erlauben.');
+    throw Error('Mitteilungen sind nicht erlaubt. Du kannst sie in den iPhone-Einstellungen für Die Floles erlauben.');
   if (!supabase) throw Error('Bitte anmelden.');
   const { data, error } = await supabase.functions.invoke('floles-push', { body: { action: 'public-key' } });
   if (error) throw Error('Mitteilungen konnten nicht eingerichtet werden. Bitte erneut versuchen.');
