@@ -8,17 +8,12 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4301",
     "test": "vitest run",
-    "migration:audit": "node scripts/audit-export.mjs",
     "test:browser": "node scripts/browser-test.mjs",
-    "test:images": "python3 scripts/test-images.py",
-    "migration:export-recipes": "node scripts/export-recipes.mjs",
-    "migration:run": "node scripts/migrate.mjs",
     "storage:cleanup": "node scripts/cleanup-storage.mjs",
     "test:pwa": "node scripts/pwa-test.mjs",
     "test:invitation": "node scripts/invitation-test.mjs",
     "test:push": "node scripts/push-browser-test.mjs",
-    "test:mobile": "node scripts/mobile-browser-test.mjs",
-    "test:import-tools": "python3 scripts/test-import-tools.py"
+    "test:mobile": "node scripts/mobile-browser-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
@@ -28,7 +23,6 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
-    "@neondatabase/serverless": "1.0.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",

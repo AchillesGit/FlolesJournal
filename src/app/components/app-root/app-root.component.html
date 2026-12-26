@@ -1,3 +1,0 @@
-<router-outlet *ngIf="!(error$ | async) && !(loading$ | async)"></router-outlet>
-<app-error *ngIf="error$ | async as error" [error]="error"></app-error>
-<app-loading *ngIf="loading$ | async"></app-loading>
