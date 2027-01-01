@@ -113,8 +113,30 @@ try {
   await page.getByRole("button", { name: "Rezeptaktionen", exact: true }).click();
   await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
   await page.getByLabel("Titel", { exact: true }).fill("Apfelsalat mit Zimt");
+  // Sections: add, move between them, remove a heading without losing ingredients.
+  await page.getByRole("button", { name: "Zutat hinzufügen", exact: true }).click();
+  await page.getByRole("textbox", { name: "Name Zutat 2" }).fill("Joghurt");
+  await page.getByRole("button", { name: "Sektion hinzufügen" }).click();
+  const sectionName = page.getByRole("textbox", { name: "Name Sektion 2" });
+  assert.ok(await sectionName.evaluate((e) => e === document.activeElement));
+  await sectionName.fill("Für die Soße");
+  await page.getByRole("combobox", { name: "Zutat 2 verschieben" }).selectOption({ label: "Für die Soße" });
+  assert.equal(await page.locator(".ingredient-row").count(), 2);
+  await page.getByRole("button", { name: "Sektion hinzufügen" }).click();
+  await page.getByRole("textbox", { name: "Name Sektion 3" }).fill("Topping");
+  await page.getByRole("textbox", { name: "Name Zutat 3" }).fill("Zimt");
+  await page.getByRole("button", { name: /Überschrift Topping entfernen/ }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".ingredient-section").first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "artifacts/sections-editor-mobile.png" });
+  assert.ok(await page.locator("dialog").evaluate((e) => e.scrollWidth <= e.clientWidth));
   await page.getByRole("button", { name: "Rezept speichern" }).click();
   await page.getByRole("heading", { name: "Apfelsalat mit Zimt" }).waitFor();
+  assert.deepEqual(await page.locator(".ingredients h3").allTextContents(), ["Für die Soße"]);
+  assert.deepEqual(await page.locator(".ingredients ul").evaluateAll((uls) =>
+    uls.map((ul) => [...ul.querySelectorAll("span")].map((e) => e.textContent))), [["Apfel"], ["Joghurt", "Zimt"]]);
+  await page.screenshot({ path: "artifacts/sections-detail-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1100 });
   await page.getByRole("link", { name: "Rezepte", exact: true }).click();
   await page.locator('.recipe-group > h2').first().waitFor();
   assert.deepEqual(await page.locator('.recipe-group > h2').allTextContents(), ['A', 'Z']);

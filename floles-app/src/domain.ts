@@ -1,4 +1,13 @@
-export type Ingredient = { name: string; amountWithUnit: string };
+export type Ingredient = {
+  name: string;
+  amountWithUnit: string;
+  section?: string;
+};
+/** Consecutive ingredients sharing a heading; null means no heading. */
+export type IngredientGroup = {
+  title: string | null;
+  ingredients: Ingredient[];
+};
 export type Entry = {
   id: string;
   title: string;
@@ -69,6 +78,24 @@ export function scaledAmount(raw: string, from: number, to: number): string {
   if (!match || from <= 0 || to <= 0) return raw;
   const n = (Number(match[1].replace(',', '.')) * to) / from;
   return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(n)}${match[2] ? ' ' + match[2].trim() : ''}`;
+}
+export function groupIngredients(ingredients: Ingredient[]): IngredientGroup[] {
+  const groups: IngredientGroup[] = [];
+  for (const ingredient of ingredients) {
+    const title = ingredient.section?.trim() || null;
+    const last = groups.at(-1);
+    if (last && last.title === title) last.ingredients.push(ingredient);
+    else groups.push({ title, ingredients: [ingredient] });
+  }
+  return groups;
+}
+export function flattenIngredients(groups: IngredientGroup[]): Ingredient[] {
+  return groups.flatMap(({ title, ingredients }) =>
+    ingredients.map(({ section: _, ...ingredient }) => {
+      const section = title?.trim();
+      return section ? { ...ingredient, section } : ingredient;
+    }),
+  );
 }
 export function validateRecipe(r: RecipeInput) {
   if (!r.title.trim() || r.title.length > 150)
