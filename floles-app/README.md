@@ -20,7 +20,7 @@ Produktionsbuilds verwenden `public-client-config.json` mit Projekt-URL und öff
 ## Bedienung
 
 - Journal: Jahresauswahl, Monatsgruppen, Textsuche, Einträge anlegen/bearbeiten/löschen, mehrere Bilder hinzufügen, Galerie, Vergrößerung und einzelne Bilder löschen.
-- Rezepte: alphabetische Liste, Titel-/Zutaten-/Tag-Suche, geordnete Zutaten und Schritte, Freitextmengen, Portionsanpassung, Tags und 24 Food-Icons.
+- Rezepte: alphabetische Liste, Titel-/Zutaten-/Tag-Suche, geordnete Zutaten und Schritte, optionale Zutaten-Sektionen (z. B. „Für die Soße“), Freitextmengen, Portionsanpassung, Tags und 24 Food-Icons.
 - Die kcal-Angabe gilt für das gesamte Originalrezept. Angezeigt werden Gesamtwert und daraus berechneter Wert pro Portion.
 - Einträge und Rezepte werden vollständig über UUID-Cursor geladen. Fehler brechen das Laden ab; es wird kein scheinbar vollständiger Teilbestand präsentiert.
 - Bilder: JPEG/PNG/WebP, maximal 30 MB Original, WebP vor dem Upload, längste Kante höchstens 1600 px, kein Hochskalieren, maximal 350 KiB Ausgabe. EXIF/GPS werden durch Neucodierung entfernt. HEIC/GIF/Video werden ausdrücklich zurückgewiesen.

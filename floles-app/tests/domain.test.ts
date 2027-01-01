@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { foodIcons, scaledAmount, validateEntry, validateRecipe } from '../src/domain';
+import { flattenIngredients, foodIcons, groupIngredients, scaledAmount, validateEntry, validateRecipe } from '../src/domain';
 import { fitDimensions } from '../src/images';
 import { collectPages } from '../src/pagination';
 import { createDemo } from '../src/api';
@@ -32,6 +32,19 @@ describe('dates and amounts remain faithful to source', () => {
     expect(fitDimensions(4000, 3000)).toEqual({ width: 1600, height: 1200 });
     expect(fitDimensions(100, 300)).toEqual({ width: 100, height: 300 });
     expect(fitDimensions(3000, 4000)).toEqual({ width: 1200, height: 1600 });
+  });
+  it('groups ingredients by section and keeps recipes without sections unchanged', () => {
+    const plain = [{ name: 'Mehl', amountWithUnit: '100 g' }, { name: 'Salz', amountWithUnit: '' }];
+    expect(groupIngredients(plain)).toEqual([{ title: null, ingredients: plain }]);
+    expect(flattenIngredients(groupIngredients(plain))).toEqual(plain);
+    const mixed = [
+      plain[0],
+      { name: 'Sahne', amountWithUnit: '1 EL', section: 'Soße' },
+      { name: 'Senf', amountWithUnit: '', section: 'Soße' },
+    ];
+    expect(groupIngredients(mixed).map((g) => [g.title, g.ingredients.length])).toEqual([[null, 1], ['Soße', 2]]);
+    expect(flattenIngredients(groupIngredients(mixed))).toEqual(mixed);
+    expect(flattenIngredients([{ title: '  ', ingredients: [mixed[1]] }])).toEqual([{ name: 'Sahne', amountWithUnit: '1 EL' }]);
   });
   it('rejects empty ingredient names, invalid icons and fractional portions', () => {
     const r = {

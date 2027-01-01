@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -34,8 +35,10 @@ import {
   type Backend,
 } from "./api";
 import {
+  flattenIngredients,
   foodIcons,
   formatDate,
+  groupIngredients,
   localToday,
   scaledAmount,
   type Entry,
@@ -46,6 +49,7 @@ import {
 } from "./domain";
 import "./styles.css";
 import { Settings } from './Settings';
+import { IngredientEditor, type EditorGroup } from './IngredientEditor';
 import { AppBar } from './AppBar';
 import { loopIndex } from './swipe';
 import { PhotoPager } from './PhotoPager';
@@ -978,14 +982,19 @@ function RecipeDetails({ recipe: r }: { recipe: Recipe }) {
               +
             </button>
           </div>
-          <ul>
-            {r.ingredients.map((i, n) => (
-              <li key={n}>
-                <b>{scaledAmount(i.amountWithUnit, r.portions, portions)}</b>
-                <span>{i.name}</span>
-              </li>
-            ))}
-          </ul>
+          {groupIngredients(r.ingredients).map((group, g) => (
+            <Fragment key={g}>
+              {group.title && <h3>{group.title}</h3>}
+              <ul>
+                {group.ingredients.map((i, n) => (
+                  <li key={n}>
+                    <b>{scaledAmount(i.amountWithUnit, r.portions, portions)}</b>
+                    <span>{i.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </Fragment>
+          ))}
           <p className="muted">
             {Math.round(r.kcal / r.portions).toLocaleString("de-DE")} kcal pro
             Portion
@@ -1318,6 +1327,9 @@ function RecipeEditor({
             tags: [],
           },
     ),
+    [groups, setGroups] = useState<EditorGroup[]>(() =>
+      groupIngredients(r.ingredients),
+    ),
     [tags, setTags] = useState(item?.tags.join(", ") || ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -1336,6 +1348,7 @@ function RecipeEditor({
             const row = await backend.saveRecipe(
               {
                 ...r,
+                ingredients: flattenIngredients(groups),
                 tags: tags
                   .split(",")
                   .map((t) => t.trim())
@@ -1411,66 +1424,7 @@ function RecipeEditor({
             ))}
           </div>
           <h3>Zutaten</h3>
-          {r.ingredients.map((ingredient, n) => (
-            <div className="ingredient-row" key={n}>
-              <input
-                aria-label={`Menge Zutat ${n + 1}`}
-                placeholder="z. B. 200 g"
-                value={ingredient.amountWithUnit}
-                onChange={(e) =>
-                  setR({
-                    ...r,
-                    ingredients: r.ingredients.map((i, k) =>
-                      k === n ? { ...i, amountWithUnit: e.target.value } : i,
-                    ),
-                  })
-                }
-              />
-              <input
-                aria-label={`Name Zutat ${n + 1}`}
-                required
-                placeholder="Zutat"
-                value={ingredient.name}
-                onChange={(e) =>
-                  setR({
-                    ...r,
-                    ingredients: r.ingredients.map((i, k) =>
-                      k === n ? { ...i, name: e.target.value } : i,
-                    ),
-                  })
-                }
-              />
-              <button
-                type="button"
-                className="icon-btn"
-                disabled={r.ingredients.length === 1}
-                aria-label={`Zutat ${n + 1} entfernen`}
-                onClick={() =>
-                  setR({
-                    ...r,
-                    ingredients: r.ingredients.filter((_, k) => k !== n),
-                  })
-                }
-              >
-                <X size={17} />
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            className="text-btn"
-            onClick={() =>
-              setR({
-                ...r,
-                ingredients: [
-                  ...r.ingredients,
-                  { name: "", amountWithUnit: "" },
-                ],
-              })
-            }
-          >
-            <Plus size={16} /> Zutat hinzufügen
-          </button>
+          <IngredientEditor groups={groups} onChange={setGroups} />
           <h3>Zubereitung</h3>
           {r.steps.map((step, n) => (
             <div className="step-row" key={n}>
