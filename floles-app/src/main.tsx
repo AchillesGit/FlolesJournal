@@ -50,6 +50,8 @@ import {
 import "./styles.css";
 import { Settings } from './Settings';
 import { DogIcon, type Occasion } from './dog-icon';
+import { cacheOccasions, cachedOccasions } from './occasions';
+import { Splash, installedApp } from './Splash';
 import { IngredientEditor, type EditorGroup } from './IngredientEditor';
 import { AppBar } from './AppBar';
 import { loopIndex } from './swipe';
@@ -446,6 +448,7 @@ function App() {
         await disablePush(user!);
         const { error } = await supabase!.auth.signOut({ scope: "local" });
         if (error) throw error;
+        cacheOccasions([]);
         setUser(null);
       }}
     />
@@ -494,7 +497,7 @@ function Workspace({
     [busy, setBusy] = useState(false),
     [tools, setTools] = useState(false);
   const previews = useMemo(() => createPreviewLoader(backend), [backend]);
-  const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const [occasions, setOccasions] = useState<Occasion[]>(demo ? [] : cachedOccasions);
   const revision = useRef(0);
   const sectionScrollPositions = useRef([0, 0, 0]);
   async function refresh() {
@@ -520,7 +523,9 @@ function Workspace({
         setAllowed(true);
         // Only decorates the dog icon, so a failure must never block the journal.
         void supabase!.from('floles_occasions').select('kind,month,day').then(({ data }) => {
-          if (data && revision.current === rev) setOccasions(data as Occasion[]);
+          if (!data || revision.current !== rev) return;
+          setOccasions(data as Occasion[]);
+          cacheOccasions(data as Occasion[]);
         });
       }
       const [es, rs] = await Promise.all([
@@ -1483,7 +1488,10 @@ function RecipeEditor({
     </Modal>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<>
+  <App />
+  {installedApp() && <Splash />}
+</>);
 if ("serviceWorker" in navigator && import.meta.env.PROD)
   window.addEventListener("load", () => {
     void navigator.serviceWorker

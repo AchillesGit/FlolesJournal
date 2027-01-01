@@ -53,5 +53,5 @@ export function dogLook(date: Date, occasions: Occasion[] = []): DogLook | null 
 
 export function DogIcon({ size, occasions }: { size: number; occasions?: Occasion[] }) {
   const look = dogLook(new Date(), occasions);
-  return <img src={import.meta.env.BASE_URL + (look ? `dog/${look}.webp` : 'dog-icon.png')} alt="" width={size} height={size} />;
+  return <img src={import.meta.env.BASE_URL + `dog/${look ?? 'normal'}.webp`} alt="" width={size} height={size} />;
 }

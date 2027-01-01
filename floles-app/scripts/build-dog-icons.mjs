@@ -7,7 +7,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
-const SIZE = 512;
+const SIZE = 512; // 168 px on the opening screen at 3x
 const dog = 'data:image/png;base64,' + (await readFile(new URL('../public/dog-icon.png', import.meta.url))).toString('base64');
 
 // ---- drawing helpers; coordinates are pixels of the 1254 x 1254 original ----
@@ -92,6 +92,8 @@ const close = [70, 55, 1110];
 
 // `behind` is drawn behind the head, `front` on top of it.
 const drawings = {
+  normal: { view: [0, 0, 1254], original: true, front: () => '' },
+
   silvester: { view: headroom, behind: burst(165, 15, 165, 'gold') + burst(1115, -45, 175, 'rose') + burst(1215, 210, 95, 'gold') + burst(60, 235, 80, 'rose'),
     lift: 34, front: () => foreheadShadow + at(0, 0, -3, striped('gold', 'plum'))
       + trim([408, 268], [635, 352], [872, 244], 70, 'plum', 8) + pompom(633, -152, 76, 'plum') },
@@ -224,10 +226,10 @@ const head = await page.evaluate(async source => {
 
 const out = new URL('../public/dog/', import.meta.url);
 await mkdir(out, { recursive: true });
-for (const [name, { view: [x, y, size], behind = '', lift = 0, front }] of Object.entries(drawings)) {
+for (const [name, { view: [x, y, size], behind = '', lift = 0, original = false, front }] of Object.entries(drawings)) {
   const art = front();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="${x} ${y} ${size} ${size}"><defs>${defs}</defs>
-    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#fef4de"/>${behind}<image href="${head}" width="1254" height="1254"/><g transform="translate(0 ${-lift})">${art}</g></svg>`;
+    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#fef4de"/>${behind}<image href="${original ? dog : head}" width="1254" height="1254"/><g transform="translate(0 ${-lift})">${art}</g></svg>`;
   const data = await page.evaluate(async ({ svg, size }) => {
     const image = new Image();
     image.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));

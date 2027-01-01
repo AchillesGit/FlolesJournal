@@ -88,6 +88,8 @@ Header und Einstellungen zeigen das Hunde-Icon passend zum lokalen Datum, sonst 
 
 Geburtstage, Hundegeburtstag und Jahrestag gelten ab dem Tag selbst für insgesamt vier Tage und haben Vorrang. Da dieses Repository öffentlich ist, stehen diese Daten ausschließlich in der nur für Mitglieder lesbaren Tabelle `floles_occasions` (`kind`, `month`, `day`) und werden administrativ eingetragen. Ohne Tabelle oder Einträge erscheinen nur die allgemeinen Anlässe.
 
+Beim Öffnen der installierten App erscheint das aktuelle Icon etwa eine Sekunde groß und blendet dann aus; Antippen überspringt es. Die App lädt währenddessen im Hintergrund, im Browser-Tab entfällt die Anzeige. Damit auch persönliche Tage sofort stimmen, merkt sich das Gerät diese Daten bis zur Abmeldung im lokalen Speicher.
+
 Die Bilder in `public/dog/` erzeugt `node scripts/build-dog-icons.mjs` aus `public/dog-icon.png`. App-Symbol, Favicon und Push-Mitteilungen behalten das normale Icon.
 
 ## Push-Mitteilungen

@@ -28,6 +28,23 @@ try {
   );
   assert.equal(manifest.name, "Die Floles");
   assert.equal(manifest.display, "standalone");
+  assert.equal(await page.locator(".splash").count(), 0, "No splash in a browser tab");
+  {
+    // Installed app: today's dog appears large, then makes way for the app.
+    const installed = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await installed.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+    const app = await installed.newPage();
+    await app.goto(base + "#/journal");
+    await app.locator(".splash.is-shown").waitFor();
+    assert.ok(await app.locator(".splash img").evaluate((i) => i.naturalWidth >= 504));
+    await app.locator(".splash").waitFor({ state: "detached", timeout: 4000 });
+    await app.getByRole("button", { name: "Anmelden", exact: true }).click({ trial: true });
+    // A missing image must not block the app.
+    await app.route("**/dog/*.webp", (route) => route.abort());
+    await app.reload();
+    await app.locator(".splash").waitFor({ state: "detached", timeout: 4000 });
+    await installed.close();
+  }
   for (const icon of manifest.icons) {
     assert.equal(
       (await context.request.get(new URL(icon.src, base).href)).status(),
