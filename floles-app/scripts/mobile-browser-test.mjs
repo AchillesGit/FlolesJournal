@@ -26,6 +26,7 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
  const req=route.request(),url=new URL(req.url()),path=url.pathname;let body;
  if(path==='/auth/v1/user')body=user;
  else if(path==='/rest/v1/floles_members')body=[{user_id:userId,display_name:'Test',slot:1}];
+ else if(path==='/rest/v1/floles_occasions')body=[];
  else if(path==='/rest/v1/floles_entries'){
    await entriesGate;
    if(req.method()==='PATCH'){body=entries.find(x=>url.searchParams.get('id')==='eq.'+x.id);Object.assign(body,req.postDataJSON());}

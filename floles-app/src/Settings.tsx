@@ -2,9 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { LogOut, KeyRound, UserRound, Smartphone } from 'lucide-react';
 import { supabase } from './api';
 import { PushSettings } from './PushSettings';
+import { DogIcon, type Occasion } from './dog-icon';
 
-export function Settings({ userId, name, email, demo, logout }: {
-  userId: string | null; name: string; email: string; demo: boolean; logout: () => Promise<void>;
+export function Settings({ userId, name, email, demo, logout, occasions }: {
+  userId: string | null; name: string; email: string; demo: boolean; logout: () => Promise<void>; occasions: Occasion[];
 }) {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [password, setPassword] = useState('');
@@ -49,7 +50,7 @@ export function Settings({ userId, name, email, demo, logout }: {
       <p className="muted">Bei einer bereits installierten App übernimmt iOS einen neuen Namen und ein neues Symbol
         eventuell erst nach erneutem Hinzufügen zum Home-Bildschirm. Eure Inhalte bleiben im Konto erhalten.</p>
     </section>
-    <section className="settings-card settings-about"><img src={import.meta.env.BASE_URL+'dog-icon.png'} alt="" width={56} height={56} />
+    <section className="settings-card settings-about"><DogIcon size={56} occasions={occasions} />
       <div><h2>Die Floles</h2><p>Eure Erinnerungen. Eure Lieblingsrezepte. Euer Ort.</p></div></section>
     {error && <p className="notice error" role="alert">{error}</p>}
     {notice && <p className="notice" role="status">{notice}</p>}

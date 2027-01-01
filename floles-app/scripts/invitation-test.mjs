@@ -57,7 +57,7 @@ await page.route(
     } else if (url.pathname === "/rest/v1/floles_members")
       body = [{ user_id: id, display_name: "Test", slot: 2 }];
     else if (
-      ["/rest/v1/floles_entries", "/rest/v1/floles_recipes", "/rest/v1/floles_push_subscriptions"].includes(
+      ["/rest/v1/floles_entries", "/rest/v1/floles_recipes", "/rest/v1/floles_occasions", "/rest/v1/floles_push_subscriptions"].includes(
         url.pathname,
       )
     )

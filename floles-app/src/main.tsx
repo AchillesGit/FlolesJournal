@@ -49,6 +49,7 @@ import {
 } from "./domain";
 import "./styles.css";
 import { Settings } from './Settings';
+import { DogIcon, type Occasion } from './dog-icon';
 import { IngredientEditor, type EditorGroup } from './IngredientEditor';
 import { AppBar } from './AppBar';
 import { loopIndex } from './swipe';
@@ -450,11 +451,11 @@ function App() {
     />
   );
 }
-function AppHeader({ children }: { children?: ReactNode }) {
+function AppHeader({ children, occasions }: { children?: ReactNode; occasions?: Occasion[] }) {
   return (
     <header className="app-header">
       <a className="brand" href="#/journal" aria-label="Die Floles · Journal">
-        <img src={import.meta.env.BASE_URL+'dog-icon.png'} alt="" width={28} height={28} />
+        <DogIcon size={28} occasions={occasions} />
         <span className="brand-name">Die Floles</span>
       </a>
       {children}
@@ -493,6 +494,7 @@ function Workspace({
     [busy, setBusy] = useState(false),
     [tools, setTools] = useState(false);
   const previews = useMemo(() => createPreviewLoader(backend), [backend]);
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
   const revision = useRef(0);
   const sectionScrollPositions = useRef([0, 0, 0]);
   async function refresh() {
@@ -516,6 +518,10 @@ function Workspace({
           Object.fromEntries(data.map((m) => [m.user_id, m.display_name])),
         );
         setAllowed(true);
+        // Only decorates the dog icon, so a failure must never block the journal.
+        void supabase!.from('floles_occasions').select('kind,month,day').then(({ data }) => {
+          if (data && revision.current === rev) setOccasions(data as Occasion[]);
+        });
       }
       const [es, rs] = await Promise.all([
         backend.entries(),
@@ -734,7 +740,7 @@ function Workspace({
           DEMO · Beispieldaten · Änderungen werden beim Neuladen zurückgesetzt
         </div>
       )}
-      <AppHeader>
+      <AppHeader occasions={occasions}>
         {!loading && allowed && (entry || recipe) && (
           <button className="icon-btn collection-tools" disabled={busy}
             aria-label={entry ? "Eintragsaktionen" : "Rezeptaktionen"}
@@ -782,7 +788,7 @@ function Workspace({
         ) : atSections ? (
           <SectionPager index={sectionIndex} onNavigate={navigateSection} scrollPositions={sectionScrollPositions.current}>
             {[journalView, recipeView, <Settings userId={userId} name={userId ? names[userId] || '' : ''}
-              email={email} demo={demo} logout={logout} />]}
+              email={email} demo={demo} logout={logout} occasions={occasions} />]}
           </SectionPager>
         ) : entry ? (
           <>

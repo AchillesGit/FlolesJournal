@@ -82,6 +82,14 @@ Die Migration `20261226084219_floles_journal_covers.sql` ergänzt ausschließlic
 
 `npm run test:mobile` prüft die untere Navigation, Einstellungen, gezieltes Nachladen beim Scrollen und die Bildauswahl mit gemocktem Backend. `npm run test:push` prüft den ersten Hinweis, **Später**, die explizite Systemabfrage und die spätere Aktivierung in den Einstellungen.
 
+## Hunde-Icon je nach Anlass
+
+Header und Einstellungen zeigen das Hunde-Icon passend zum lokalen Datum, sonst das normale. `src/dog-icon.tsx` enthält alle Zeiträume: Silvester (30.12.–2.1.), Valentinstag (12.–14.2.), Karneval (Weiberfastnacht bis Faschingsdienstag), Ostern (Palmsonntag bis Ostermontag), Hochsommer (15.7.–15.8.), Oktoberfest, Halloween (25.–31.10.) und Weihnachten (1.–27.12.). Bewegliche Termine werden berechnet.
+
+Geburtstage, Hundegeburtstag und Jahrestag gelten ab dem Tag selbst für insgesamt vier Tage und haben Vorrang. Da dieses Repository öffentlich ist, stehen diese Daten ausschließlich in der nur für Mitglieder lesbaren Tabelle `floles_occasions` (`kind`, `month`, `day`) und werden administrativ eingetragen. Ohne Tabelle oder Einträge erscheinen nur die allgemeinen Anlässe.
+
+Die Bilder in `public/dog/` erzeugt `node scripts/build-dog-icons.mjs` aus `public/dog-icon.png`. App-Symbol, Favicon und Push-Mitteilungen behalten das normale Icon.
+
 ## Push-Mitteilungen
 
 Beide Mitglieder können unter **Einstellungen → Mitteilungen** Push auf jedem Gerät aktivieren oder deaktivieren. Auf dem iPhone ist iOS 16.4+ erforderlich: Floles in Safari über **Teilen → Zum Home-Bildschirm** installieren, von dort öffnen und **Mitteilungen aktivieren** antippen. Die Systemabfrage muss erlaubt werden. Beim Abmelden werden die Mitteilungen dieses Geräts deaktiviert.

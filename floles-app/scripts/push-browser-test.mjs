@@ -18,6 +18,7 @@ async function setup(context) {
     let body;
     if (path === '/auth/v1/user') body = user;
     else if (path === '/rest/v1/floles_members') body = [{ user_id: id, display_name: 'Test', slot: 1 }];
+    else if (path === '/rest/v1/floles_occasions') body = [];
     else if (path === '/rest/v1/floles_entries') body = new URL(req.url()).searchParams.get('id') ? [] : [entry];
     else if (['/rest/v1/floles_recipes', '/rest/v1/floles_entry_images'].includes(path)) body = [];
     else if (path === '/functions/v1/floles-push') body = { publicKey: Buffer.alloc(65, 1).toString('base64url') };

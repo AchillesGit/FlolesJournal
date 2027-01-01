@@ -25,6 +25,7 @@ try {
       const bodies = {
         '/auth/v1/user': user,
         '/rest/v1/floles_members': [{ user_id: userId, display_name: 'Test', slot: 1 }],
+        '/rest/v1/floles_occasions': [],
         '/rest/v1/floles_entries': url.searchParams.has('id') ? [] : entries,
         '/rest/v1/floles_recipes': url.searchParams.has('id') ? [] : recipes,
         '/rest/v1/floles_entry_images': [],
