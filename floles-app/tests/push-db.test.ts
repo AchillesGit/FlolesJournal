@@ -22,6 +22,14 @@ test('push: actor/recipient isolation, reminders at 7/11/15 days, reset only on 
     await db.exec(await read('../supabase/schema.sql'));
     await db.exec(await read('../supabase/migrations/20261226074940_floles_web_push.sql'));
     await db.exec(await read('../supabase/migrations/20261226080410_floles_push_private_policies.sql'));
+    await db.exec(await read('../supabase/migrations/20270102120000_floles_clock_where.sql'));
+    // Supabase's safeupdate rejects these in API sessions; PGlite does not ship it.
+    const sources = (await db.query<any>(`select p.proname, p.prosrc from pg_proc p
+      join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('floles_private','public')`)).rows;
+    const unsafe = sources.flatMap(({ proname, prosrc }) => prosrc.replace(/--.*$/gm, '').split(';')
+      .filter((sql: string) => /\b(update\s+[\w.]+(\s+\w+)?\s+set|delete\s+from)\b/i.test(sql) && !/\bwhere\b/i.test(sql))
+      .map(() => proname));
+    expect(unsafe).toEqual([]);
     await db.exec(`insert into floles_members values('${alice}',1,'Alice'),('${bob}',2,'Bob');`);
     async function as(id: string) {
       await db.exec(`reset role; set request.jwt.claim.sub='${id}'; set role authenticated;`);
