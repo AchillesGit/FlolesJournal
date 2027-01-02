@@ -16,7 +16,7 @@ await context.addInitScript(({user,token})=>{
  localStorage.setItem(`die-floles-push-intro-v1:${user.id}`,'seen');
 },{user,token});
 const previewIds=new Set(),downloads=new Set();let selectedCover=null,fullDownloads=0,newPhoto=null;
-const uploads=[];
+const uploads=[],deletedPhotos=[];
 const icon=await readFile(new URL('../public/dog-icon.png',import.meta.url));
 let releaseEntries;const entriesGate=new Promise(resolve=>{releaseEntries=resolve;});
 const photoList = Promise.withResolvers();
@@ -39,6 +39,10 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
      const input=req.postDataJSON();newPhoto={...input,id:input.object_path.split('/')[1].replace('.webp','')};body=newPhoto;
      return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify(body)});
    }
+   if(req.method()==='DELETE'){
+     deletedPhotos.push(url.searchParams.get('id'));
+     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({id:url.searchParams.get('id').slice(3)})});
+   }
    const entryId=url.searchParams.get('entry_id').replace('eq.','');
    if(url.searchParams.get('limit')==='1'){
      previewIds.add(entryId);const n=entries.findIndex(e=>e.id===entryId)+1;
@@ -50,6 +54,7 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
    }
  }
  else if(path==='/rest/v1/rpc/floles_set_cover'){selectedCover=req.postDataJSON();body=null;}
+ else if(path==='/rest/v1/floles_storage_cleanup'||(path.startsWith('/storage/v1/object/')&&req.method()==='DELETE'))body=[];
  else if(path.startsWith('/storage/v1/object/')&&!path.includes('/sign/')&&req.method()==='POST'){
    uploads.push({path,bytes:req.postDataBuffer().length,webp:req.postDataBuffer().includes('WEBPVP8')});body={Key:path.split('/object/')[1]};
  }
@@ -169,20 +174,28 @@ try{
  await page.getByRole('button',{name:'Bild 1 vergrößern'}).waitFor();
  await page.getByRole('button',{name:'Eintragsaktionen'}).click();
  await page.getByRole('button',{name:'Bearbeiten',exact:true}).click();
- await page.getByRole('radio',{name:'Bild 2',exact:true}).check();
+ await page.locator('.photo-tile').nth(2).waitFor();
+ assert.equal(await page.getByRole('radio').count(),0);
+ assert.ok((await page.locator('.photo-tile').first().innerText()).includes('Vorschau'));
  await page.getByRole('button',{name:'Erinnerung speichern',exact:true}).click();
  await page.waitForFunction(()=>!document.querySelector('dialog'));
- assert.equal(selectedCover.photo_id,uuid('3',2));
+ assert.equal(selectedCover.photo_id,null,'Saving clears an earlier cover choice');
  await page.getByRole('button',{name:'Eintragsaktionen'}).click();
  await page.getByRole('button',{name:'Bearbeiten',exact:true}).click();
  // Imitate Safari: its canvas returns PNG when asked for WebP.
  await page.evaluate(()=>{const toBlob=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(done,type,quality){toBlob.call(this,done,type==='image/webp'?'image/png':type,quality);};});
  await page.getByLabel('Bilder hinzufügen',{exact:true}).setInputFiles('public/icon-512.png');
- await page.getByRole('radio',{name:'Neues Bild: icon-512.png',exact:true}).check();
+ await page.locator('.photo-tile').nth(3).locator('img').waitFor();
+ await page.getByRole('button',{name:'Bild 1 entfernen',exact:true}).click();
+ await page.getByRole('button',{name:'Bild 1 behalten',exact:true}).waitFor();
+ assert.ok((await page.locator('.photo-tile').nth(1).innerText()).includes('Vorschau'));
+ await page.locator('.form-actions').scrollIntoViewIfNeeded();
+ await page.screenshot({path:'artifacts/photo-tiles-iphone.png'});
+ assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth));
  await page.getByRole('button',{name:'Erinnerung speichern',exact:true}).click();
  await page.waitForFunction(()=>!document.querySelector('dialog'));
  assert.equal(newPhoto.thumbnail_ready,true);
- assert.equal(selectedCover.photo_id,newPhoto.id);
+ assert.deepEqual(deletedPhotos,['eq.'+uuid('3',1)]);
  assert.equal(uploads.length,2);
  assert.ok(uploads.every(u=>u.webp),'Uploads are real WebP files even without native WebP encoding');
  assert.ok(uploads[1].path.includes('/floles-thumbnails/'));

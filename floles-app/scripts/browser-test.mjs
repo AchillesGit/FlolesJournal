@@ -47,6 +47,25 @@ try {
   await page
     .getByRole("heading", { name: "Unser geänderter Testtag" })
     .waitFor();
+  // Editor tiles: undo a removal, then replace the first picture.
+  await page.getByText("Bild 1 von 2").waitFor();
+  const firstUrl = await page.locator('.photo-button [data-offset="0"] img').getAttribute("src");
+  await page.getByRole("button", { name: "Eintragsaktionen", exact: true }).click();
+  await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+  await page.getByRole("button", { name: "Bild 1 entfernen" }).click();
+  await page.getByRole("button", { name: "Bild 1 behalten" }).click();
+  await page.getByRole("button", { name: "Bild 1 entfernen" }).click();
+  await page.getByLabel("Bilder hinzufügen", { exact: true })
+    .setInputFiles(["public/icon-192.png", "public/icon-512.png"]);
+  await page.getByRole("button", { name: "Bild 4 entfernen" }).click();
+  assert.equal(await page.locator(".photo-tile").count(), 3);
+  await page.getByRole("button", { name: "Erinnerung speichern" }).click();
+  await page.locator("dialog").waitFor({ state: "detached" });
+  await page.getByText("Bild 1 von 2").waitFor();
+  await page.waitForFunction((url) => {
+    const src = document.querySelector('.photo-button [data-offset="0"] img')?.getAttribute("src");
+    return src && src !== url;
+  }, firstUrl);
   await page.getByRole("button", { name: "Bild 1 vergrößern" }).click();
   await page.getByRole("dialog").getByRole("img").waitFor();
   assert.equal(await page.evaluate(() => {

@@ -750,10 +750,6 @@ dialog::backdrop {
 .upload b {
   font-weight: 500;
 }
-.upload span {
-  font-size: 11px;
-  color: #998574;
-}
 .upload input {
   position: absolute;
   inset: 0;
@@ -762,21 +758,6 @@ dialog::backdrop {
 }
 .upload:focus-within {
   border-color: var(--sage);
-}
-.file-list {
-  list-style: none;
-  padding: 0;
-}
-.file-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  gap: 10px;
-}
-.file-list li span {
-  overflow-wrap: anywhere;
-  min-width: 0;
 }
 .field-row {
   display: grid;
@@ -1080,11 +1061,20 @@ form h3 {
 .settings-about h2 { margin-bottom: 6px; }
 .settings-about p { font-size: 12px; color: #8c7f73; }
 .settings-logout { margin-top: 6px; width: 100%; justify-content: center; }
-.cover-picker { margin: 24px 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
-.cover-picker legend { padding: 0 6px; font-weight: 600; }
-.cover-picker label { display: flex; flex-direction: row; align-items: center; gap: 10px; font-size: 13px; overflow-wrap: anywhere; }
-.cover-picker input[type=radio] { width: 18px; height: 18px; min-height: 18px; margin: 0; flex-shrink: 0; accent-color: #ad716c; }
-.cover-picker img { border-radius: 6px; object-fit: cover; }
+.photo-field > span { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+.photo-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.photo-tiles.is-empty { display: block; }
+.photo-tiles .upload { margin: 0; }
+.photo-tiles:not(.is-empty) .upload { aspect-ratio: 1; padding: 6px; justify-content: center; font-size: 12px; }
+.photo-tile { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: #eee7dd; }
+.photo-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo-tile button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; }
+.photo-tile button span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fffaf3ee; color: #443c37; box-shadow: 0 1px 4px #0003; }
+.photo-tile button:focus-visible { box-shadow: none; }
+.photo-tile button:focus-visible span { box-shadow: 0 0 0 2px var(--sage); }
+.photo-tag { position: absolute; left: 5px; bottom: 5px; padding: 3px 7px; border-radius: 99px; background: #fffaf3ee; color: #81534e; font-size: 10px; font-weight: 600; }
+.photo-tile.is-removed img { opacity: .25; filter: grayscale(1); }
+.photo-removed { position: absolute; inset: auto 0 9px; text-align: center; color: #8a3d37; font-size: 11px; font-weight: 600; }
 .push-intro { max-width: 420px; padding: 30px; text-align: center; }
 .push-intro h2 { font-size: 30px; line-height: 1.2; margin: 16px 0; }
 .push-intro p { line-height: 1.6; margin-bottom: 16px; }

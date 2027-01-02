@@ -20,6 +20,7 @@ import {
   Heart,
   PenLine,
   Trash2,
+  Undo2,
   X,
   ImagePlus,
   Leaf,
@@ -867,8 +868,9 @@ function Workspace({
           item={editor.item as Entry | undefined}
           backend={backend}
           onClose={() => setEditor(null)}
-          onSaved={async (e) => {
+          onSaved={async (e, note) => {
             setEditor(null);
+            setInfo(note || "");
             go("/journal/" + e.id);
             await refresh();
           }}
@@ -1124,6 +1126,39 @@ function Gallery({
     </>
   );
 }
+const fileKeys = new WeakMap<File, string>();
+function fileKey(file: File) {
+  if (!fileKeys.has(file)) fileKeys.set(file, crypto.randomUUID());
+  return fileKeys.get(file)!;
+}
+/** One picture in the editor; freshly chosen files get a temporary local URL. */
+function PhotoTile({ source, label, cover, removed, onToggle }: {
+  source: Photo | File;
+  label: string;
+  cover: boolean;
+  removed?: boolean;
+  onToggle: () => void;
+}) {
+  const [localUrl, setLocalUrl] = useState<string>();
+  useEffect(() => {
+    if (!(source instanceof File)) return;
+    const url = URL.createObjectURL(source);
+    setLocalUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [source]);
+  const src = source instanceof File ? localUrl : source.url;
+  return (
+    <li className={removed ? "photo-tile is-removed" : "photo-tile"}>
+      {src && <img src={src} alt={label} />}
+      {cover && <span className="photo-tag">Vorschau</span>}
+      {removed && <span className="photo-removed">Wird gelöscht</span>}
+      <button type="button" onClick={onToggle}
+        aria-label={removed ? `${label} behalten` : `${label} entfernen`}>
+        <span>{removed ? <Undo2 size={17} /> : <X size={16} />}</span>
+      </button>
+    </li>
+  );
+}
 function EntryEditor({
   item,
   backend,
@@ -1133,7 +1168,7 @@ function EntryEditor({
   item?: Entry;
   backend: Backend;
   onClose: () => void;
-  onSaved: (e: Entry) => Promise<void>;
+  onSaved: (e: Entry, note?: string) => Promise<void>;
 }) {
   const [data, setData] = useState<EntryInput>({
       title: item?.title || "",
@@ -1147,7 +1182,7 @@ function EntryEditor({
     [savedId, setSavedId] = useState(item?.id);
   const [position, setPosition] = useState<number | null>(null);
   const [existingPhotos, setExistingPhotos] = useState<Photo[]>([]);
-  const [coverChoice, setCoverChoice] = useState<string | File | null>(null);
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
   useEffect(() => {
     let active = true;
     if (item)
@@ -1157,7 +1192,6 @@ function EntryEditor({
           if (active) {
             setPosition(Math.max(-1, ...ps.map((p) => p.position)) + 1);
             setExistingPhotos(ps);
-            setCoverChoice(ps.find(p => p.is_cover)?.id || null);
           }
         })
         .catch((e) => {
@@ -1176,20 +1210,25 @@ function EntryEditor({
     let remaining = [...files];
     setUploadCount(files.length);
     let next = position;
-    let selectedCover = typeof coverChoice === "string" ? coverChoice : null;
+    let note: string | undefined;
     try {
       const row = await backend.saveEntry(data, savedId);
       setSavedId(row.id);
       for (let n = 0; n < files.length; n++) {
         const photo = await backend.addPhoto(row.id, files[n], next++);
         setExistingPhotos(ps => [...ps, photo]);
-        if (coverChoice === files[n]) { selectedCover = photo.id; setCoverChoice(photo.id); }
         remaining = remaining.slice(1);
         setFiles([...remaining]);
         setPosition(next);
       }
-      await backend.setCoverPhoto(row.id, selectedCover);
-      await onSaved(row);
+      // Delete last, so a failed upload never costs an existing picture.
+      for (const photo of existingPhotos.filter((p) => removedIds.includes(p.id))) {
+        note = (await backend.deletePhoto(photo)) || note;
+        setExistingPhotos(ps => ps.filter((p) => p.id !== photo.id));
+      }
+      // The preview is always the first picture; this clears earlier choices.
+      await backend.setCoverPhoto(row.id, null);
+      await onSaved(row, note);
     } catch (e) {
       setError(
         `${message(e)}${remaining.length ? " Bereits gespeicherte Inhalte bleiben erhalten. Erneut speichern lädt nur die verbleibenden Bilder hoch." : ""}`,
@@ -1199,6 +1238,8 @@ function EntryEditor({
       setUploadCount(0);
     }
   }
+  const firstKept = existingPhotos.find((p) => !removedIds.includes(p.id));
+  const hasPhotos = existingPhotos.length > 0 || files.length > 0;
   return (
     <Modal
       title={item ? "Erinnerung bearbeiten" : "Eine neue Erinnerung"}
@@ -1237,61 +1278,41 @@ function EntryEditor({
               placeholder="Was hat diesen Tag besonders gemacht?"
             />
           </label>
-          <label className="upload">
-            <ImagePlus size={23} />
-            <b>Bilder hinzufügen</b>
-            <span>Einfach aus der Mediathek auswählen</span>
-            {/* Without HEIC in this list, iOS converts iPhone photos to JPEG itself. */}
-            <input
-              aria-label="Bilder hinzufügen"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              onChange={(e) => {
-                const selectedFiles = Array.from(e.currentTarget.files || []);
-                setFiles((prev) => [...prev, ...selectedFiles]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <small>
-            Die Bilder werden beim Speichern automatisch verkleinert.
-          </small>
-          {(existingPhotos.length > 0 || files.length > 0) && <fieldset className="cover-picker">
-            <legend>Vorschaubild im Journal</legend>
-            <p className="muted">Ohne eigene Auswahl verwenden wir immer das erste Bild.</p>
-            <label><input type="radio" name="journal-cover" checked={coverChoice === null}
-              onChange={() => setCoverChoice(null)} /> Automatisch: erstes Bild</label>
-            {existingPhotos.map((p, index) => <label key={p.id}>
-              <input type="radio" name="journal-cover" checked={coverChoice === p.id}
-                onChange={() => setCoverChoice(p.id)} />
-              {p.url && <img src={p.url} alt="" width={48} height={48} loading="lazy" />} Bild {index + 1}
-            </label>)}
-            {files.map((file, index) => <label key={index}>
-              <input type="radio" name="journal-cover" checked={coverChoice === file}
-                onChange={() => setCoverChoice(file)} /> Neues Bild: {file.name}
-            </label>)}
-          </fieldset>}
-          {files.length > 0 && (
-            <ul className="file-list">
-              {files.map((f, i) => (
-                <li key={i}>
-                  <span>{f.name}</span>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={`${f.name} nicht hochladen`}
-                    onClick={() => {
-                      if (coverChoice === f) setCoverChoice(null);
-                      setFiles(fs => fs.filter((_, n) => n !== i));
-                    }}
-                  >
-                    <X size={15} />
-                  </button>
-                </li>
+          <div className="photo-field" role="group" aria-labelledby="photo-field-label">
+            <span id="photo-field-label">Bilder</span>
+            <ul className={hasPhotos ? "photo-tiles" : "photo-tiles is-empty"}>
+              {existingPhotos.map((p, index) => (
+                <PhotoTile key={p.id} source={p} label={`Bild ${index + 1}`}
+                  cover={p.id === firstKept?.id} removed={removedIds.includes(p.id)}
+                  onToggle={() => setRemovedIds(ids => ids.includes(p.id)
+                    ? ids.filter((id) => id !== p.id) : [...ids, p.id])} />
               ))}
+              {files.map((file, index) => (
+                <PhotoTile key={fileKey(file)} source={file}
+                  label={`Bild ${existingPhotos.length + index + 1}`}
+                  cover={!firstKept && index === 0}
+                  onToggle={() => setFiles(fs => fs.filter((f) => f !== file))} />
+              ))}
+              <li>
+                <label className="upload">
+                  <ImagePlus size={23} />
+                  <b>{hasPhotos ? "Hinzufügen" : "Bilder hinzufügen"}</b>
+                  {/* Without HEIC in this list, iOS converts iPhone photos to JPEG itself. */}
+                  <input
+                    aria-label="Bilder hinzufügen"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    onChange={(e) => {
+                      const selectedFiles = Array.from(e.currentTarget.files || []);
+                      setFiles((prev) => [...prev, ...selectedFiles]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </li>
             </ul>
-          )}
+          </div>
         </fieldset>
         {error && <Notice error>{error}</Notice>}
         {uploadCount > 0 && (

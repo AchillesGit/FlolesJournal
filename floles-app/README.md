@@ -74,13 +74,13 @@ Beim ersten unterstützten Start nach Anmeldung erscheint ein eigener Mitteilung
 
 Jede Journal-Karte lädt erst über `IntersectionObserver`, wenn sie sichtbar wird oder bis zu 100 px davor liegt. Dabei werden nur die Metadaten **eines** Bildes und dessen signierte URL geladen. Höchstens drei Vorschauanfragen laufen gleichzeitig; Ergebnisse und Einträge ohne Bild werden zehn Minuten im begrenzten Sitzungsspeicher gehalten, keine privaten Bilder im Service Worker gespeichert. Beim Wechseln des Kontos wird dieser Sitzungsspeicher verworfen. Das Öffnen des Journals lädt keine Galerien der Einträge.
 
-Standard ist das erste Bild nach Position und ID. Im Eintragseditor lässt sich ein bestehendes oder noch hochzuladendes Bild als **Vorschaubild im Journal** wählen oder die Auswahl auf automatisch zurücksetzen. Die RPC `floles_set_cover` prüft Mitgliedschaft und Bildzugehörigkeit und ändert die Auswahl atomar. Beim Löschen des ausgewählten Bildes greift wieder das erste verbliebene Bild.
+Standard ist das erste Bild nach Position und ID. Der Eintragseditor zeigt gespeicherte und neu gewählte Bilder als Kacheln und kennzeichnet das erste mit **Vorschau**. ✕ entfernt ein Bild; gespeicherte Bilder werden erst beim Speichern gelöscht und lassen sich bis dahin zurückholen. Eine eigene Auswahl des Vorschaubilds gibt es nicht mehr: Speichern setzt eine früher getroffene Auswahl über die RPC `floles_set_cover` zurück.
 
 Neue Bilduploads erhalten neben der bisherigen komprimierten Datei (max. 1600 px, 350 KiB) eine zusätzliche WebP-Vorschau mit höchstens **320 px und 32 KiB** im eigenen privaten Bucket `floles-thumbnails`. Die Journal-Karte verwendet diese kleine Datei. Vorhandene Bilder werden nicht gesammelt heruntergeladen oder neu hochgeladen: Hier wird vorerst nur die eine vorhandene komprimierte Datei des sichtbaren Eintrags verwendet. Diese bestehenden Vorschauen können deshalb größer als 32 KiB sein. Die bestehende Löschwarteschlange und das Bereinigungswerkzeug entfernen Original und Vorschau zusammen.
 
 Die Migration `20261226084219_floles_journal_covers.sql` ergänzt ausschließlich Floles-Bildmetadaten, Auswahl-RPC, Indizes und den privaten Vorschau-Bucket mit Mitgliedschaftsschutz. Die Scrollposition jeder Übersicht bleibt innerhalb der geöffneten App auch beim Öffnen und Schließen eines Details erhalten. Zurücklinks, Browser-Zurück und die App-Bar führen an dieselbe Listenposition zurück. `npm run test:scroll` prüft dies für Journal und Rezepte mit langen Listen in Mobil- und Desktopgröße.
 
-`npm run test:mobile` prüft die untere Navigation, Einstellungen, gezieltes Nachladen beim Scrollen und die Bildauswahl mit gemocktem Backend. `npm run test:push` prüft den ersten Hinweis, **Später**, die explizite Systemabfrage und die spätere Aktivierung in den Einstellungen.
+`npm run test:mobile` prüft die untere Navigation, Einstellungen, gezieltes Nachladen beim Scrollen und die Bildkacheln im Editor mit gemocktem Backend. `npm run test:push` prüft den ersten Hinweis, **Später**, die explizite Systemabfrage und die spätere Aktivierung in den Einstellungen.
 
 ## Hunde-Icon je nach Anlass
 
