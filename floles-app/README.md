@@ -23,7 +23,7 @@ Produktionsbuilds verwenden `public-client-config.json` mit Projekt-URL und öff
 - Rezepte: alphabetische Liste, Titel-/Zutaten-/Tag-Suche, geordnete Zutaten und Schritte, optionale Zutaten-Sektionen (z. B. „Für die Soße“), Freitextmengen, Portionsanpassung, Tags und 24 Food-Icons.
 - Die kcal-Angabe gilt für das gesamte Originalrezept. Angezeigt werden Gesamtwert und daraus berechneter Wert pro Portion.
 - Einträge und Rezepte werden vollständig über UUID-Cursor geladen. Fehler brechen das Laden ab; es wird kein scheinbar vollständiger Teilbestand präsentiert.
-- Bilder: JPEG/PNG/WebP, maximal 30 MB Original, WebP vor dem Upload, längste Kante höchstens 1600 px, kein Hochskalieren, maximal 350 KiB Ausgabe. EXIF/GPS werden durch Neucodierung entfernt. HEIC/GIF/Video werden ausdrücklich zurückgewiesen.
+- Bilder: JPEG/PNG/WebP, maximal 30 MB Original, WebP vor dem Upload, längste Kante höchstens 1600 px, kein Hochskalieren, maximal 350 KiB Ausgabe. EXIF/GPS werden durch Neucodierung entfernt. iPhone-Fotos lassen sich direkt aus der Mediathek wählen: iOS wandelt HEIC dabei selbst in JPEG um, weil das Dateifeld HEIC nicht als Format anbietet. Safari kann WebP anzeigen, aber nicht per Canvas erzeugen; dort lädt die App beim ersten Bild einen WebAssembly-Encoder (`@jsquash/webp`) nach. Dateien, die das Gerät nicht anzeigen kann (z. B. Videos), werden mit einem Hinweis abgelehnt.
 - Fehlgeschlagene mehrteilige Uploads behalten gespeicherte Inhalte. Erneutes Speichern versucht nur die noch nicht hochgeladenen Dateien. Unsichere Netzwerkzustände können verwaiste Objekte erzeugen; offene Aufträge lassen sich mit dem Bereinigungswerkzeug prüfen.
 
 ## Supabase und Zugriff

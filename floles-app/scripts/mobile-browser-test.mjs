@@ -51,7 +51,7 @@ await page.route('https://htziqaxhhlcihknmjxzo.supabase.co/**',async route=>{
  }
  else if(path==='/rest/v1/rpc/floles_set_cover'){selectedCover=req.postDataJSON();body=null;}
  else if(path.startsWith('/storage/v1/object/')&&!path.includes('/sign/')&&req.method()==='POST'){
-   uploads.push({path,bytes:req.postDataBuffer().length});body={Key:path.split('/object/')[1]};
+   uploads.push({path,bytes:req.postDataBuffer().length,webp:req.postDataBuffer().includes('WEBPVP8')});body={Key:path.split('/object/')[1]};
  }
  else if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='POST')body={signedURL:'/object/sign/'+path.split('/object/sign/')[1]+'?token=test'};
  else if(path.startsWith('/storage/v1/object/sign/')&&req.method()==='GET'){
@@ -175,6 +175,8 @@ try{
  assert.equal(selectedCover.photo_id,uuid('3',2));
  await page.getByRole('button',{name:'Eintragsaktionen'}).click();
  await page.getByRole('button',{name:'Bearbeiten',exact:true}).click();
+ // Imitate Safari: its canvas returns PNG when asked for WebP.
+ await page.evaluate(()=>{const toBlob=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(done,type,quality){toBlob.call(this,done,type==='image/webp'?'image/png':type,quality);};});
  await page.getByLabel('Bilder hinzufügen',{exact:true}).setInputFiles('public/icon-512.png');
  await page.getByRole('radio',{name:'Neues Bild: icon-512.png',exact:true}).check();
  await page.getByRole('button',{name:'Erinnerung speichern',exact:true}).click();
@@ -182,6 +184,7 @@ try{
  assert.equal(newPhoto.thumbnail_ready,true);
  assert.equal(selectedCover.photo_id,newPhoto.id);
  assert.equal(uploads.length,2);
+ assert.ok(uploads.every(u=>u.webp),'Uploads are real WebP files even without native WebP encoding');
  assert.ok(uploads[1].path.includes('/floles-thumbnails/'));
  assert.ok(uploads[1].bytes<34000,'Thumbnail including upload form overhead remains small');
 

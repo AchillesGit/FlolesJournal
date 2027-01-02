@@ -1240,7 +1240,8 @@ function EntryEditor({
           <label className="upload">
             <ImagePlus size={23} />
             <b>Bilder hinzufügen</b>
-            <span>JPEG, PNG oder WebP · bis 30 MB je Original</span>
+            <span>Einfach aus der Mediathek auswählen</span>
+            {/* Without HEIC in this list, iOS converts iPhone photos to JPEG itself. */}
             <input
               aria-label="Bilder hinzufügen"
               type="file"
@@ -1254,8 +1255,7 @@ function EntryEditor({
             />
           </label>
           <small>
-            Die Bilder werden vor dem Hochladen verkleinert. HEIC bitte auf dem
-            iPhone zuerst als JPEG exportieren.
+            Die Bilder werden beim Speichern automatisch verkleinert.
           </small>
           {(existingPhotos.length > 0 || files.length > 0) && <fieldset className="cover-picker">
             <legend>Vorschaubild im Journal</legend>

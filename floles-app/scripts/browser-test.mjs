@@ -153,8 +153,16 @@ try {
   await page
     .getByRole("heading", { name: "Lieblingsrezepte", exact: true })
     .waitFor();
-  // Actual browser image compression, dimensions and format; unsupported HEIC fails explicitly.
-  const imageResult = await page.evaluate(async () => {
+  // Actual browser image compression, dimensions and format; unreadable files fail explicitly.
+  // The second run imitates Safari, whose canvas returns PNG when asked for WebP.
+  for (const safari of [false, true]) {
+  const imageResult = await page.evaluate(async (safari) => {
+    if (safari) {
+      const toBlob = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (done, type, quality) {
+        toBlob.call(this, done, type === "image/webp" ? "image/png" : type, quality);
+      };
+    }
     const { compressImage, thumbnailImage } = await import("/src/images.ts");
     const c = document.createElement("canvas");
     c.width = 2400;
@@ -190,7 +198,7 @@ try {
       bytes: compressed.blob.size,
       unsupported,
     };
-  });
+  }, safari);
   assert.equal(imageResult.width, 1600);
   assert.equal(imageResult.height, 1200);
   assert.equal(imageResult.type, "image/webp");
@@ -199,6 +207,7 @@ try {
   assert.ok(imageResult.thumbBytes <= 32768);
   assert.ok(imageResult.thumbWidth <= 320);
   assert.equal(imageResult.thumbType, 'image/webp');
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("link", { name: "Die Floles · Journal" }).click();
   if (await page.getByRole("button", { name: "Hinweis schließen" }).count())

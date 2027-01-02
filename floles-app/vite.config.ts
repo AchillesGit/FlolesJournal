@@ -14,5 +14,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     base: process.env.APP_BASE_PATH || './',
     build: { outDir: 'dist' },
+    // Pre-bundling would break the encoder's relative .wasm URL in development.
+    optimizeDeps: { exclude: ['@jsquash/webp'] },
   };
 });
