@@ -6,18 +6,16 @@ import { loopIndex, swipeStep } from "./swipe";
 type Drag = { id: number; x: number; y: number; at: number; horizontal: boolean; dx: number };
 
 export function PhotoPager({
-  photos, cursor, onChange, onExpand, title, onError,
+  photos, cursor, onChange, title, onError,
 }: {
   photos: Photo[];
   cursor: number;
   onChange: (cursor: number) => void;
-  onExpand?: () => void;
   title: string;
   onError: () => void;
 }) {
   const track = useRef<HTMLSpanElement>(null);
   const drag = useRef<Drag | null>(null);
-  const suppressClick = useRef(false);
   const multiple = photos.length > 1;
   const index = loopIndex(cursor, photos.length);
 
@@ -40,14 +38,12 @@ export function PhotoPager({
     if (!drag.current) return;
     const { dx } = drag.current;
     drag.current = null;
-    suppressClick.current = true;
     settle(0, dx);
   }
 
   function down(event: PointerEvent<HTMLElement>) {
     if (!event.isPrimary) { cancel(); return; }
     if (event.button !== 0) return;
-    suppressClick.current = false;
     drag.current = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
       at: event.timeStamp, horizontal: false, dx: 0,
@@ -60,7 +56,6 @@ export function PhotoPager({
     const dx = event.clientX - g.x, dy = event.clientY - g.y;
     if (!g.horizontal) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
-      suppressClick.current = true;
       if (!multiple || Math.abs(dx) <= Math.abs(dy) * 1.3) {
         drag.current = null;
         return;
@@ -78,12 +73,8 @@ export function PhotoPager({
     const g = drag.current;
     if (!g || g.id !== event.pointerId) return;
     drag.current = null;
+    if (!g.horizontal) return;
     const elapsed = event.timeStamp - g.at;
-    if (!g.horizontal) {
-      // A quick tap after a flick may not generate a click on mobile.
-      if (event.pointerType === "touch" && elapsed < 400) onExpand?.();
-      return;
-    }
     const width = event.currentTarget.clientWidth;
     const dx = event.clientX - g.x;
     const step = swipeStep(dx, event.clientY - g.y, width, elapsed);
@@ -114,14 +105,9 @@ export function PhotoPager({
       })}
     </span>
   );
-  return onExpand ? (
-    <button className="photo-button" {...handlers}
-      aria-label={`Bild ${index + 1} vergrößern`}
-      onClick={event => { if (!suppressClick.current || !event.detail) onExpand(); }}>
-      {slides}
-    </button>
-  ) : (
-    <div className="lightbox-photo" {...handlers} tabIndex={multiple ? 0 : -1}>
+  return (
+    <div className="photo-pager" {...handlers} tabIndex={multiple ? 0 : undefined}
+      role="group" aria-label={`Bild ${index + 1} von ${photos.length}`}>
       {slides}
     </div>
   );

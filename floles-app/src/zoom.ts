@@ -1,7 +1,6 @@
-/** Keep gestures on the app UI from scaling the whole page. Image viewing is separate. */
+/** Keep gestures on the app UI from scaling the whole page. */
 export function installAppZoomGuard() {
-  const inViewer = (target: EventTarget | null) => target instanceof Element && !!target.closest('.lightbox,[data-allow-zoom]');
-  const blockGesture = (event: Event) => { if (!inViewer(event.target) && event.cancelable) event.preventDefault(); };
+  const blockGesture = (event: Event) => { if (event.cancelable) event.preventDefault(); };
   const blockPinch = (event: TouchEvent) => { if (event.touches.length > 1) blockGesture(event); };
   const blockTrackpad = (event: WheelEvent) => { if (event.ctrlKey) blockGesture(event); };
   const options = { passive: false };

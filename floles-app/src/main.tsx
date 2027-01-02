@@ -24,7 +24,6 @@ import {
   X,
   ImagePlus,
   Leaf,
-  Download,
   Ellipsis,
 } from "lucide-react";
 import {
@@ -804,10 +803,6 @@ function Workspace({
                 entry={entry}
                 backend={backend}
                 actions={detailActions}
-                onDeleted={(note) => {
-                  previews.clear();
-                  setInfo(note || "");
-                }}
               />
               <p className="eyebrow">{formatDate(entry.entry_date)}</p>
               <h1>{entry.title}</h1>
@@ -919,20 +914,19 @@ type DetailActionProps = {
 };
 
 function DetailActions({
-  open, onClose, onEdit, onDelete, title, children, busy = false,
-}: DetailActionProps & { title: string; children?: ReactNode; busy?: boolean }) {
+  open, onClose, onEdit, onDelete, title,
+}: DetailActionProps & { title: string }) {
   if (!open) return null;
   return (
-    <Modal title={title} onClose={onClose} busy={busy}>
-      <fieldset className="detail-actions" disabled={busy}>
+    <Modal title={title} onClose={onClose}>
+      <div className="detail-actions">
         <button onClick={() => { onClose(); onEdit(); }}>
           <PenLine size={17} /> Bearbeiten
         </button>
-        {children}
         <button className="danger" onClick={() => { onClose(); onDelete(); }}>
           <Trash2 size={17} /> {title} löschen
         </button>
-      </fieldset>
+      </div>
     </Modal>
   );
 }
@@ -1032,21 +1026,17 @@ function RecipeDetails({ recipe: r }: { recipe: Recipe }) {
   );
 }
 function Gallery({
-  entry, backend, actions, onDeleted,
+  entry, backend, actions,
 }: {
   entry: Entry;
   backend: Backend;
   actions: DetailActionProps;
-  onDeleted: (note: string | void) => void;
 }) {
   const [photos, setPhotos] = useState<Photo[]>([]),
     [loadingPhotos, setLoadingPhotos] = useState(true),
     [error, setError] = useState(""),
-    [selected, setSelected] = useState(0),
-    [expanded, setExpanded] = useState(false),
-    [busy, setBusy] = useState(false);
+    [selected, setSelected] = useState(0);
   const index = loopIndex(selected, photos.length);
-  const photo = photos[index];
   useEffect(() => {
     let active = true;
     async function load() {
@@ -1069,58 +1059,21 @@ function Gallery({
       clearInterval(timer);
     };
   }, [entry.id, entry.updated_at, backend]);
-  async function removePhoto() {
-    if (!confirm(`Bild ${index + 1} wirklich aus dem Eintrag löschen?`)) return;
-    setBusy(true);
-    try {
-      const note = await backend.deletePhoto(photo);
-      onDeleted(note);
-      setError("");
-      setPhotos((ps) => ps.filter((p) => p.id !== photo.id));
-      setSelected(Math.max(0, Math.min(index, photos.length - 2)));
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      actions.onClose();
-      setBusy(false);
-    }
-  }
   const multiple = photos.length > 1;
   const position = `Bild ${index + 1} von ${photos.length}`;
-  const pager = {
-    photos, cursor: selected, onChange: setSelected, title: entry.title,
-    onError: () => setError("Ein Bild konnte nicht geladen werden. Bitte die Seite erneut öffnen."),
-  };
   return (
     <>
       <div className="detail-top">
         <a href="#/journal"><ArrowLeft size={17} /> Zum Journal</a>
         {multiple && <span className="photo-count" aria-live="polite">{position}</span>}
       </div>
-      <DetailActions {...actions} title="Eintrag" busy={busy}>
-        {photo && (
-          <button className="danger" onClick={removePhoto}>
-            <Trash2 size={17} /> Bild {index + 1} löschen
-          </button>
-        )}
-      </DetailActions>
+      <DetailActions {...actions} title="Eintrag" />
       {error && <Notice error>{error}</Notice>}
       {loadingPhotos && <GallerySkeleton />}
-      {photo && (
+      {photos.length > 0 && (
         <section className="gallery" aria-label="Bilder zum Eintrag">
-          <PhotoPager {...pager} onExpand={() => setExpanded(true)} />
-          {expanded && (
-            <Modal title={position} onClose={() => setExpanded(false)}>
-              <div className="lightbox">
-                <PhotoPager {...pager} />
-                <div className="lightbox-controls">
-                  <a href={photo.url} target="_blank" rel="noreferrer" className="button">
-                    <Download size={18} /> Bild öffnen
-                  </a>
-                </div>
-              </div>
-            </Modal>
-          )}
+          <PhotoPager photos={photos} cursor={selected} onChange={setSelected} title={entry.title}
+            onError={() => setError("Ein Bild konnte nicht geladen werden. Bitte die Seite erneut öffnen.")} />
         </section>
       )}
     </>

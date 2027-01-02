@@ -49,7 +49,7 @@ try {
     .waitFor();
   // Editor tiles: undo a removal, then replace the first picture.
   await page.getByText("Bild 1 von 2").waitFor();
-  const firstUrl = await page.locator('.photo-button [data-offset="0"] img').getAttribute("src");
+  const firstUrl = await page.locator('.photo-pager [data-offset="0"] img').getAttribute("src");
   await page.getByRole("button", { name: "Eintragsaktionen", exact: true }).click();
   await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
   await page.getByRole("button", { name: "Bild 1 entfernen" }).click();
@@ -63,35 +63,26 @@ try {
   await page.locator("dialog").waitFor({ state: "detached" });
   await page.getByText("Bild 1 von 2").waitFor();
   await page.waitForFunction((url) => {
-    const src = document.querySelector('.photo-button [data-offset="0"] img')?.getAttribute("src");
+    const src = document.querySelector('.photo-pager [data-offset="0"] img')?.getAttribute("src");
     return src && src !== url;
   }, firstUrl);
-  await page.getByRole("button", { name: "Bild 1 vergrößern" }).click();
-  await page.getByRole("dialog").getByRole("img").waitFor();
-  assert.equal(await page.evaluate(() => {
-    const event = new Event('gesturestart', { bubbles: true, cancelable: true });
-    document.querySelector('.lightbox').dispatchEvent(event);
-    return event.defaultPrevented;
-  }), false);
-  await page.getByRole("button", { name: "Schließen", exact: true }).click();
-  const displayed = page.locator('.photo-button [data-offset="0"] img');
+  await page.locator(".photo-pager").click();
+  assert.equal(await page.locator("dialog").count(), 0, "Tapping a picture opens nothing");
+  const displayed = page.locator('.photo-pager [data-offset="0"] img');
   const original = await displayed.getAttribute("src");
-  const box = await page.locator(".photo-button").boundingBox();
+  const box = await page.locator(".photo-pager").boundingBox();
   await page.mouse.move(box.x + box.width * .8, box.y + 100);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * .2, box.y + 100, { steps: 10 });
   await page.mouse.up();
   await page.getByText("Bild 2 von 2").waitFor();
   assert.notEqual(await displayed.getAttribute("src"), original);
-  assert.equal(await page.getByText("Bild 2 löschen").count(), 0);
   await page.getByRole("button", { name: "Eintragsaktionen" }).click();
-  page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Bild 2 löschen" }).click();
-  await page.locator(".photo-count").waitFor({ state: "detached" });
-  assert.equal(await displayed.getAttribute("src"), original);
-  await page.getByRole("button", { name: "Eintragsaktionen" }).click();
-  page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Bild 1 löschen" }).click();
+  assert.deepEqual(await page.locator(".detail-actions button").allInnerTexts(), ["Bearbeiten", "Eintrag löschen"]);
+  await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+  await page.getByRole("button", { name: "Bild 1 entfernen" }).click();
+  await page.getByRole("button", { name: "Bild 2 entfernen" }).click();
+  await page.getByRole("button", { name: "Erinnerung speichern" }).click();
   await page.locator(".gallery").waitFor({ state: "detached" });
   await page.getByRole("link", { name: "Journal", exact: true }).click();
   await page.getByRole('button', { name: 'Journalaktionen', exact: true }).click();
